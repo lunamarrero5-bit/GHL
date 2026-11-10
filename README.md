@@ -43,13 +43,18 @@ Earlier retailer/illustrated examples are retained only for backup compatibility
 - `index.html`, `style.css`, `atelier.css`: structure, forms, layout and visual design.
 - `script.js`, `experience.js`: wardrobe, outfits, storage, recommendations, planner and backups.
 - `core.js`: validation, ownership, dates and suggestion rules.
+- `temperature.js`: optional-temperature validation and condition-conflict checks.
 - `human-model.js`, `assets/studio`: three fixed base images and the shared pose/anchor configuration. Older `assets/human` files are unused by the renderer.
 - `avatar-core.js`, `atelier.js`: fixed-base preview, preset selection, optional measurement notes and backwards-compatible profile storage.
 - `tryon-core.js`, `studio-layers.js`, `tryon.js`: garment selection, anchor-based placement, same-canvas PNG preparation, layering and the placement editor.
 - `demo.js`, `assets/demo`: isolated demonstration wardrobe and original generated images.
 - `tests`: regression checks. Run `node --test tests/*.test.js` with Node 18+.
 
-The current suite passes **76 tests** with Node, including single-base rendering, PNG dimensions/alpha format, stable anchors, measurement independence and same-canvas garment preparation. Browser checks confirm preset selection/save/reload, the optional notes toggle, and bottom/top/outerwear/shoe ordering. Styled demo photographs cover four complete looks across three body presets; uploaded or adjusted garments use a labeled 2D placement preview. The earlier photographic-renderer notes in PROCESS.md and ASSETS.md are historical; the current implementation and assets are documented in docs/fit-studio.md.
+The current suite passes **94 tests** with Node, including single-base rendering, PNG dimensions/alpha format, stable anchors, measurement independence and same-canvas garment preparation. Browser checks confirm preset selection/save/reload, the optional notes toggle, and bottom/top/outerwear/shoe ordering. Styled demo photographs cover four complete looks across three body presets; uploaded or adjusted garments use a labeled 2D placement preview. The earlier photographic-renderer notes in PROCESS.md and ASSETS.md are historical; the current implementation and assets are documented in docs/fit-studio.md.
+
+Temperature is optional. Unrealistic values show an inline error. When a valid temperature conflicts with the selected conditions, choose Switch conditions or Continue anyway; conditions are never silently replaced. Rain remains a separate footwear check; at cold temperatures, choose Chilly to require a layer and check rain protection yourself. Unit changes preserve the original entered reading for validation and condition classification.
+
+See `docs/temperature-scenarios.md` for the temperature story and its verification records.
 
 ## Publishing
 

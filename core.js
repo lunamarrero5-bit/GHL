@@ -1,6 +1,7 @@
 /* Pure wardrobe rules shared by the website and regression tests. */
 (function (root) {
   'use strict';
+  const modelRules=root.FitCheckModel || (typeof require==='function'?require('./model-core.js'):null);
   const fitting=root.FitCheckTryOn || (typeof require==='function'?require('./tryon-core.js'):null);
   const demo=root.FitCheckDemo || (typeof require==='function'?require('./demo.js'):{images:[]});
   const demoPhotoOK=image=>demo.images.includes(image);
@@ -11,7 +12,7 @@
   const imageOK = image => photoOK(image) || demoPhotoOK(image) || legacyRemoteOK(image) || (typeof image === 'string' && image.length < 2000000 && image.startsWith('data:image/svg+xml;charset=utf-8,'));
   const isOwned = item=>!!item&&photoOK(item.image)&&!['unconfirmed','demo'].includes(item.origin);
   const categories = ['Tops', 'Bottoms', 'Layers', 'Shoes', 'Dresses'];
-  const occasions = ['Casual', 'Work', 'Going out'];
+  const occasions = ['Casual', 'Formal', 'Workout', 'Work', 'Going out'];
   const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const dateOK = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(`${s}T12:00:00Z`).toISOString().slice(0, 10) === s;
   const textOK = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
@@ -25,7 +26,7 @@
     if (!unique(data.outfits.map(o => o.id))) throw Error('Duplicate outfit IDs in backup.');
     const outfitIds = new Set(data.outfits.map(o => o.id));
     if (data.plans !== undefined && (!Array.isArray(data.plans) || data.plans.length > 2000 || !data.plans.every(p => p && textOK(p.id,100) && outfitIds.has(p.outfitId) && dateOK(p.date)) || !unique(data.plans.map(p => p.id)))) throw Error('Calendar data is invalid.');
-    return { items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:i.origin==='demo'&&demoPhotoOK(i.image)?'demo':isOwned(i)?'owned':'unconfirmed', availability:i.availability || 'unknown', wears:i.wears || [], ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})) };
+    return { ...(data.modelPreference !== undefined ? {modelPreference:modelRules.validateSelection(data.modelPreference)} : {}), items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:i.origin==='demo'&&demoPhotoOK(i.image)?'demo':isOwned(i)?'owned':'unconfirmed', availability:i.availability || 'unknown', wears:i.wears || [], ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})) };
   }
   const lastWorn = i => (i.wears || []).slice().sort().at(-1) || '';
   const underused = (i, today = day()) => !lastWorn(i) || (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${lastWorn(i)}T12:00:00Z`)) / 86400000 >= 30;
@@ -35,6 +36,7 @@
     const score = i => (i.occasion === occasion ? 10 : 0) + (rediscover && underused(i) ? 5 : 0) - (i.wears || []).length * 0.1;
     const by = category => pool.filter(i => i.category === category && (i.occasion === occasion || category === 'Shoes' || category === 'Layers')).sort((a,b) => score(b)-score(a)).slice(0,30);
     const tops=by('Tops'), bottoms=by('Bottoms'), dresses=by('Dresses'), shoes=by('Shoes'), layers=by('Layers');
+    if (occasion === 'Formal' && !dresses.length && (!tops.length || !bottoms.length)) return {looks:[],message:'Add suitable formal pieces first; a work look is not a substitute.'};
     if (!shoes.length || (!dresses.length && (!tops.length || !bottoms.length))) return { looks: [], message: 'There isn’t a complete outfit for this occasion among your available pieces. Add suitable tops and bottoms (or a dress), plus shoes, or update laundry status in My closet.' };
     if (weather === 'cold' && !layers.length) return {looks:[], message:'No available layer is in your closet for chilly conditions. Add a jacket or update its laundry status, or change conditions if you will be indoors.'};
     const combos=[];

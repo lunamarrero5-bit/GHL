@@ -1,1 +1,10 @@
 tmp/
+.fitcheck/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+
+# Generated class documents and local audit screenshots
+output/

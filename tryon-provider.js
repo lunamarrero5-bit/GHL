@@ -57,20 +57,63 @@
   function createMockProvider({compose=composeMock}={}) {
     return {name:'Local on-model styling preview',isMock:true,renderOutfit:input=>compose(input)};
   }
-  function createStudioProvider({fallback=createMockProvider()}={}) {
-    return {name:'Local sample library and on-model preview',isMock:true,async renderOutfit(input) {
-      const model=root.FitCheckModel.loadModels().find(model=>model.image===input.modelImage);
-      if(model?.photoPreset) {
-        const originals=root.FitCheckDemo.wardrobe();
-        const garments=input.garments.map(image=>originals.find(item=>item.image===image));
-        if(garments.every(Boolean)) {
-          const sample=root.FitCheckPhotoStudio.lookup({shape:model.photoPreset},garments,{allowDemo:true});
-          if(sample)return sample.src;
-        }
-      }
-      return fallback.renderOutfit(input);
-    }};
+  function sampleFor(input) {
+    const model=root.FitCheckModel.loadModels().find(model=>model.image===input.modelImage);
+    if(!model?.photoPreset)return null;
+    const originals=root.FitCheckDemo.wardrobe();
+    const garments=input.garments.map(image=>originals.find(item=>item.image===image));
+    return garments.every(Boolean)?root.FitCheckPhotoStudio.lookup({shape:model.photoPreset},garments,{allowDemo:true}):null;
   }
-  const api={createMockProvider,createStudioProvider}; root.FitCheckProvider=api;
+  function createRemoteProvider({fetchImpl=root.fetch?.bind(root)}={}) {
+    let info={enabled:false,remaining:null,dailyLimit:5};
+    async function status() {
+      try {
+        const response=await fetchImpl('/api/tryon/status',{credentials:'same-origin',cache:'no-store'});
+        if(!response.ok)throw Error('Unavailable');
+        info=await response.json();
+      } catch { info={enabled:false,remaining:null,dailyLimit:5}; }
+      return info;
+    }
+    return {name:'Generated outfit preview',status,getInfo:()=>info,
+      async renderOutfit(input) {
+        const service=await status();
+        if(!service.enabled)throw Error('Generated try-on is not connected yet. Your collage and prepared sample looks remain available.');
+        if(input.consent!==true)throw Error('Confirm sending this model and the selected garment images to OpenAI before generating a preview.');
+        const model=root.FitCheckModel.loadModels().find(model=>model.image===input.modelImage);
+        if(!model)throw Error('Choose an available model.');
+        const payload={modelId:model.id,consent:true,garments:input.garmentDetails};
+        if(model.image.endsWith('.svg')) {
+          const image=await loadImage(model.image),canvas=document.createElement('canvas');
+          canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+          const ctx=canvas.getContext('2d');if(!ctx)throw Error('This model could not be prepared.');
+          ctx.drawImage(image,0,0);payload.rasterizedModel=canvas.toDataURL('image/png');
+        }
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),255000);
+        try {
+          const response=await fetchImpl('/api/tryon/render',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
+          let result;try { result=await response.json(); } catch { throw Error('The image service returned an unreadable response. Please retry.'); }
+          if(Number.isInteger(result.remaining))info.remaining=result.remaining;
+          if(!response.ok)throw Error(result.error || 'The image service could not generate this outfit. Please retry.');
+          if(typeof result.imageUrl!=='string' || !result.imageUrl.startsWith('data:image/png;base64,'))throw Error('The image service returned an invalid preview.');
+          return result.imageUrl;
+        } catch(error) {
+          if(error.name==='AbortError')throw Error('Generating this outfit took too long. Your collage is unchanged. Please retry.');
+          throw error;
+        } finally { clearTimeout(timer); }
+      }
+    };
+  }
+  function createStudioProvider({fallback=createRemoteProvider()}={}) {
+    return {name:'Prepared samples and generated outfit previews',isMock:false,
+      needsRemote:input=>!sampleFor(input),status:()=>fallback.status?.() || Promise.resolve({enabled:false}),getInfo:()=>fallback.getInfo?.() || {enabled:false},
+      async renderOutfit(input) {
+        const sample=sampleFor(input);
+        if(sample)return sample.src;
+        // Never silently fall back to the inaccurate flat cutout compositor.
+        return fallback.renderOutfit(input);
+      }
+    };
+  }
+  const api={createMockProvider,createStudioProvider,createRemoteProvider}; root.FitCheckProvider=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -78,3 +78,38 @@ test('Luna photographic provider uses exact sample combinations and mocks other 
   await provider.renderOutfit({modelImage:'assets/models/studio-balanced.png',garments:['data:image/png;base64,own']});
   assert.equal(mocked,1);
 });
+
+test('whole-outfit HTTP adapter sends all categories and explicit consent, never an API key',async()=>{
+ const requests=[];
+ const context=vm.createContext({AbortController,setTimeout,clearTimeout,FitCheckModel:require('../model-core.js'),
+ fetch:async(url,options)=>{
+  requests.push({url,options});
+  return {ok:true,json:async()=>url.endsWith('/status')?{enabled:true,remaining:5,dailyLimit:5}:{imageUrl:output,remaining:4}};
+ }});
+ vm.runInContext(fs.readFileSync(require.resolve('../tryon-provider.js'),'utf8'),context);
+ const provider=context.FitCheckProvider.createRemoteProvider();
+ const details=['Bottoms','Tops','Layers','Shoes'].map(category=>({id:category,image:'data:image/png;base64,aGVsbG8=',category}));
+ assert.equal(await provider.renderOutfit({modelImage:'assets/models/studio-balanced.png',garments:details.map(g=>g.image),garmentDetails:details,consent:true}),output);
+ const sent=JSON.parse(requests[1].options.body);
+ assert.equal(sent.modelId,'studio-balanced');assert.equal(sent.consent,true);
+ assert.deepEqual(sent.garments,details);assert.equal(provider.getInfo().remaining,4);
+ assert.equal('Authorization' in requests[1].options.headers,false);
+});
+test('unconfigured service and missing consent never make a generated-render request',async()=>{
+ let calls=0,enabled=false;
+ const context=vm.createContext({FitCheckModel:require('../model-core.js'),
+ fetch:async()=>{calls++;return {ok:true,json:async()=>({enabled})};}
+ });
+ vm.runInContext(fs.readFileSync(require.resolve('../tryon-provider.js'),'utf8'),context);
+ const provider=context.FitCheckProvider.createRemoteProvider();
+ await assert.rejects(provider.renderOutfit({modelImage:'assets/models/studio-balanced.png',consent:true}),/not connected/);
+ enabled=true;
+ await assert.rejects(provider.renderOutfit({modelImage:'assets/models/studio-balanced.png'}),/Confirm sending/);
+ assert.equal(calls,2); // Status checks only; no POST and no key in the browser.
+});
+test('provider-managed quotas do not read or reset the old local mock allowance',async()=>{
+ let input;
+ const renderer=R.createRenderer({budgetMode:'provider',storage:{getItem(){throw Error('Must not read legacy allowance');}},provider:{async renderOutfit(value){input=value;return output;}}});
+ assert.equal(await renderer.render({...request,consent:true}),output);
+ assert.equal(input.consent,true);assert.equal(renderer.remaining(),null);
+});

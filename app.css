@@ -1,0 +1,18 @@
+/* The installed prototype shares the existing screens and validated wardrobe. */
+.app-utility{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4.5%;background:#f2f0e9;border-bottom:1px solid #ddd8cb;font-size:11px;color:#514b3f}
+.app-utility>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.app-utility strong{font-size:9px;letter-spacing:1.5px}.app-utility button{border:1px solid #92846b;background:#fffdf7;border-radius:6px;padding:8px 12px;min-height:36px;font-size:11px}.app-offline-note{margin:0;padding:12px 4.5%;background:#f4e6c7;color:#453b26;font-size:12px;line-height:1.5}.app-bottom-nav{display:none}
+.app-install-dialog{width:min(520px,calc(100% - 28px));padding:26px;max-height:85dvh;overflow:auto}.app-install-dialog h2{font-family:inherit;font-size:24px;letter-spacing:-.5px;line-height:1.2}.app-install-dialog p,.app-install-dialog li{font-size:13px;line-height:1.65}.app-install-dialog ol{padding-left:22px}.app-install-dialog li{margin:12px 0}.app-install-dialog .app-icon{width:60px;height:60px;border-radius:14px;margin-bottom:14px}.app-install-dialog .dialog-heading{align-items:flex-start}.app-install-dialog .dialog-heading h2{margin:0 0 14px}.app-install-note{background:#eae7df;padding:12px;border-radius:8px}.app-install-dialog .look-actions{display:flex;flex-wrap:wrap;gap:10px}.app-install-dialog a{text-decoration:underline}
+@media(max-width:700px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .app-utility{padding:8px 16px}.app-utility>div{gap:3px;flex-direction:column;align-items:flex-start}.app-utility button{min-height:42px}
+  .app-bottom-nav{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:7px max(8px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));background:#fbfaf6f5;border-top:1px solid #d8d2c6;backdrop-filter:blur(12px)}
+  .app-bottom-nav button{border:0;background:none;min-height:54px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:10px;color:#5b574f}.app-bottom-nav button[aria-current="page"]{background:#e5dfd1;color:#292820;font-weight:700}.app-bottom-nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:8;max-width:calc(100% - 24px)}
+  .header nav{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.header .nav-button{min-height:44px;flex-shrink:0}.header{max-width:100%}
+  .app-ready .header{padding:16px 20px 8px;gap:12px}
+  .app-ready .header [data-view="today"],.app-ready .header [data-view="closet"],.app-ready .header [data-view="builder"],.app-ready .header [data-view="saved"]{display:none}
+  .app-ready .header nav{padding-top:0;justify-content:space-between;gap:12px}
+
+  .app-install-dialog{padding:22px}.app-install-dialog .icon-button{min-width:44px;min-height:44px}
+}
+@media(display-mode:standalone){.app-utility{padding-top:max(10px,env(safe-area-inset-top,0px))}.announcement{display:none}}

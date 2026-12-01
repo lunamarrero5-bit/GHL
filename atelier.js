@@ -15,7 +15,7 @@ function mountModelImage() {
   const result=!dialogOpen && builderVisible && renderedOutfitImage;
   const src=result || model.image;
   if(singleModelImage.getAttribute('src')!==src) singleModelImage.src=src;
-  singleModelImage.alt=result?(renderedOutfitImage.startsWith('assets/studio/photos/')?'Prepared photographic demo outfit on your selected model':'On-model styling preview with selected clothing at category anchors'):`Full-body ${model.photoPreset?'photographic ':''}${model.build} model with ${model.skinTone.replaceAll('-',' ')} skin and ${model.hairStyle} hair, in a plain fitted base layer`;
+  singleModelImage.alt=result?(renderedOutfitImage.startsWith('assets/studio/photos/')?'Prepared photographic demo outfit on your selected model':'AI-generated styling preview of the selected model wearing the selected garments'):`Full-body ${model.photoPreset?'photographic ':''}${model.build} model with ${model.skinTone.replaceAll('-',' ')} skin and ${model.hairStyle} hair, in a plain fitted base layer`;
   const scale=ModelLibrary.scaleForHeight(selection?.preferences.heightCm || ModelLibrary.defaults.heightCm,model);
   singleModelImage.style.transform=`scale(${scale})`;
   target.append(singleModelImage);
@@ -35,8 +35,20 @@ function renderAtelier() {
 function readModelDraft() {
   return ModelLibrary.validatePreferences({heightCm:Number($('#model-height').value),build:$('#model-build').value,skinTone:$('#model-skin').value,hairStyle:$('#model-hair-style').value,hairColor:$('#model-hair-color').value});
 }
-function previewModelDraft() {
-  try { modelDraft=readModelDraft(); $('#avatar-error').textContent=''; mountModelImage(); }
+const modelAppearanceFields=[['model-build','build'],['model-skin','skinTone'],['model-hair-style','hairStyle'],['model-hair-color','hairColor']];
+function syncPresetAppearance(model) {
+  for(const [id,key] of modelAppearanceFields) $('#'+id).value=model[key];
+}
+function previewModelDraft(event) {
+  const changed=event?.target?.id;
+  if(changed==='model-reference') {
+    const preset=ModelLibrary.loadModels().find(model=>model.id===$('#model-reference').value && model.photoPreset);
+    if(preset)syncPresetAppearance(preset);
+  } else if(modelAppearanceFields.some(([id])=>id===changed)) {
+    // A fixed photograph cannot change appearance; return to library matching.
+    $('#model-reference').value='';
+  }
+  try { modelDraft=readModelDraft(); $('#model-hair-color').disabled=modelDraft.hairStyle==='none'; $('#avatar-error').textContent=''; mountModelImage(); }
   catch(error) { $('#avatar-error').textContent=error.message; }
 }
 function openAvatar() {
@@ -53,6 +65,9 @@ function openAvatar() {
   for(const key of ['chest','waist','hips'])$('#model-note-'+key).value=state.modelPreference?.measurements?.[key] || '';
   $('#model-height').value=modelDraft.heightCm;
   for(const [id,key] of [['model-build','build'],['model-skin','skinTone'],['model-hair-style','hairStyle'],['model-hair-color','hairColor']]) $('#'+id).value=modelDraft[key];
+  // Older saves may contain preferences that disagree with their fixed photo.
+  if($('#model-reference').value) { syncPresetAppearance(closest); modelDraft=readModelDraft(); }
+  $('#model-hair-color').disabled=modelDraft.hairStyle==='none';
   $('#avatar-error').textContent='';
   $('#avatar-dialog').showModal(); mountModelImage();
 }

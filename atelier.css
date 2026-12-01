@@ -375,3 +375,7 @@ dialog::backdrop { background: #1c1712a6; backdrop-filter: blur(6px); }
 
 /* Reserve headroom for the maximum uniform height adjustment. */
 .avatar-canvas, .builder-avatar { box-sizing:border-box; padding:20px 12px 10px; }
+/* The global check-label rule uses !important; keep inactive consent truly hidden. */
+#tryon-consent-row[hidden] { display:none!important; }
+#render-outfit:disabled { cursor:not-allowed; }
+#render-outfit[aria-busy="true"] { cursor:progress; }

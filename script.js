@@ -7,7 +7,7 @@ function canUseItem(item) { return FitCheck.isOwned(item) || FitCheck.isWardrobe
 function hasItemPhoto(item) { return !!item && (FitCheck.photoOK(item.image) || FitCheck.isWardrobeSample(item) || (isDemoMode && item.origin==='demo' && FitCheck.demoPhotoOK(item.image))); }
 function demoPhotoFor(ids) {
   const pieces = ids.map(id => state.items.find(item => item.id === id));
-  return pieces.every(canUseItem) ? FitCheckPhotoStudio.lookup({}, pieces, { allowDemo: isDemoMode }) : null;
+  return pieces.every(canUseItem) ? FitCheckPhotoStudio.lookup({}, pieces, { allowDemo: isDemoMode, allowSamples: !isDemoMode }) : null;
 }
 
 function demoOutfitImage(photo) {
@@ -27,25 +27,34 @@ const occasions = FitCheck.occasions;
 const $ = (selector) => document.querySelector(selector);
 const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-// Every new sample is a photograph of a real garment.
-function starterWardrobe() { return isDemoMode ? FitCheckDemo.wardrobe() : []; }
+function includeStarterPieces(wardrobe) {
+  if (wardrobe.starterPiecesAdded) return wardrobe;
+  const copies = FitCheckPhotoStudio.missingWardrobeSamples(wardrobe.items);
+  if (wardrobe.items.length + copies.length > 1000) return wardrobe;
+  return { ...wardrobe, items: [...wardrobe.items, ...copies], starterPiecesAdded: true };
+}
+
+function starterWardrobe() {
+  if (isDemoMode) return FitCheck.validate({ items: FitCheckDemo.wardrobe(), outfits: [] });
+  return includeStarterPieces(FitCheck.validate({ items: [], outfits: [] }));
+}
 
 let storageWarning = '';
 let recoveryMode = false;
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return FitCheck.validate({ items: starterWardrobe(), outfits: [] });
+    if (raw === null) return starterWardrobe();
     const data = JSON.parse(raw);
     const validItem = (item) => item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.color === 'string' && categories.includes(item.category) && occasions.includes(item.occasion) && FitCheck.itemImageOK(item);
     if (!data || !Array.isArray(data.items) || !data.items.every(validItem) || !Array.isArray(data.outfits) || !data.outfits.every((outfit) => outfit && typeof outfit.id === 'string' && typeof outfit.name === 'string' && occasions.includes(outfit.occasion) && Array.isArray(outfit.itemIds) && outfit.itemIds.every((id) => data.items.some((item) => item.id === id)))) throw new Error('Invalid saved data');
     const wardrobe = FitCheck.validate(data);
     if (isDemoMode) wardrobe.items = FitCheckDemo.includeFittedPieces(wardrobe.items);
-    return wardrobe;
+    return isDemoMode ? wardrobe : includeStarterPieces(wardrobe);
   } catch {
     recoveryMode = true;
     storageWarning = 'Your saved closet could not be read. It has not been overwritten. Download the original data in Insights & backup, then restore a valid backup.';
-    return FitCheck.validate({ items: starterWardrobe(), outfits: [] });
+    return starterWardrobe();
   }
 }
 let state = loadState();
@@ -86,6 +95,12 @@ function switchWardrobeMode(demo) {
   $('#suggestions').replaceChildren();$('#review-examples').checked=false;categoryFilter='All';
   $('#closet-search').value='';$('#occasion-filter').value='All';$('#unworn-filter').checked=false;
   document.querySelectorAll('[data-category]').forEach(chip=>{const active=chip.dataset.category==='All';chip.classList.toggle('active',active);chip.setAttribute('aria-pressed',String(active));});
+  builderCategory = 'All';
+  document.querySelectorAll('[data-builder-category]').forEach(chip => {
+    const active = chip.dataset.builderCategory === 'All';
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-pressed', String(active));
+  });
   try {localStorage.setItem('fitcheck-mode',demo?'demo':'own');} catch {notify('Workspace switched for this visit. The browser could not remember the mode.');}
   render();showView(demo?'builder':'closet');
 }
@@ -196,7 +211,7 @@ function renderCloset() {
   const query = $('#closet-search').value.trim().toLowerCase();
   const wardrobePieces = state.items.filter(canUseItem);
   const pending = state.items.length - wardrobePieces.length;
-  $('#copy-demo-pieces').disabled = !FitCheckPhotoStudio.missingWardrobeSamples(state.items).length;
+  $('#copy-demo-pieces').hidden = !FitCheckPhotoStudio.missingWardrobeSamples(state.items).length;
   $('#ownership-notice').hidden = pending === 0;
   $('#ownership-notice').textContent = `${pending} earlier example pieces are excluded from styling. Review them below to replace their photos with your own garments, or remove them.`;
   const items = state.items.filter((item) => (canUseItem(item) || $('#review-examples').checked) && (categoryFilter === 'All' || item.category === categoryFilter) && (occasion === 'All' || item.occasion === occasion) && (!$('#unworn-filter').checked || FitCheck.underused(item)) && `${item.name} ${item.color} ${FitCheckDemo.sources[item.id]?'Revolve':''}`.toLowerCase().includes(query));
@@ -249,7 +264,7 @@ function renderBuilder() {
   $('#personal-builder-controls').hidden = isDemoMode;
   $('#builder-intro').textContent = isDemoMode
     ? 'Click a piece to add or remove it. Choose one bottom at a time. A dress replaces your top and bottoms.'
-    : 'Choose your own clothes and see the combination on the standard model. Select one piece per category. A dress replaces the top and bottoms.';
+    : 'Try on pieces from My Wardrobe. Select one piece per category. A dress replaces the top and bottoms.';
   $('#builder-placement-hint').hidden = isDemoMode;
 
   const preset = FitCheckHuman.presetFor();
@@ -257,11 +272,11 @@ function renderBuilder() {
   const picked=[...selected].filter(id => available.some(item=>item.id===id));
   let compatible=[];for(const id of picked)compatible=FitCheckTryOn.choose(compatible,available.find(item=>item.id===id),available);
   selected = new Set(compatible);
-  if (isDemoMode) renderDemoPieces(available);
+  renderDemoPieces(isDemoMode ? available : []);
   const visible = isDemoMode ? [] : available.filter(item => builderCategory === 'All' || item.category === builderCategory);
   $('#builder-grid').replaceChildren(...visible.map((item) => itemCard(item, true)));
   $('#builder-empty').hidden = visible.length > 0;
-  $('#builder-empty').textContent = available.length ? 'No pieces in this category. Choose another category.' : 'Your closet is empty. Add a piece in My closet to get started.';
+  $('#builder-empty').textContent = available.length ? 'No pieces in this category. Choose another category.' : 'Add a piece in My Wardrobe to get started.';
   const items = state.items.filter((item) => selected.has(item.id));
   $('#selection-count').textContent = items.length;
   const rows = items.map((item) => {
@@ -292,11 +307,10 @@ function renderSaved() {
     const card = element('article', 'saved-card');
     const preview = element('div', 'saved-preview');
     const items = outfit.itemIds.map((id) => state.items.find((item) => item.id === id)).filter(Boolean);
-    if (isDemoMode) {
-      const photo = demoPhotoFor(outfit.itemIds);
-      if (photo) preview.append(demoOutfitImage(photo));
-      else renderDressedAvatar(preview,outfit.itemIds,'saved');
-    } else preview.append(...items.map(itemImage));
+    const photo = demoPhotoFor(outfit.itemIds);
+    if (photo) preview.append(demoOutfitImage(photo));
+    else if (isDemoMode || items.every(FitCheck.isWardrobeSample)) renderDressedAvatar(preview,outfit.itemIds,'saved');
+    else preview.append(...items.map(itemImage));
     const actions = element('div', 'piece-meta');
     const reuse = element('button', 'text-button', 'Try on this look ↗');
     reuse.addEventListener('click', () => { selected = new Set(outfit.itemIds); $('#outfit-name').value = `${outfit.name} remix`.slice(0, 60); $('#outfit-occasion').value = outfit.occasion; renderBuilder(); showView('builder'); });
@@ -353,7 +367,7 @@ $('#close-dialog').addEventListener('click', () => $('#item-dialog').close());
 $('#copy-demo-pieces').addEventListener('click', () => {
   if (isDemoMode) return;
   const copies = FitCheckPhotoStudio.missingWardrobeSamples(state.items);
-  if (!copies.length || !commit({...state,items:[...state.items,...copies]})) return;
+  if (!copies.length || !commit({...state,items:[...state.items,...copies],starterPiecesAdded:true})) return;
   activeLooks = [];
   suggestionMessage = '';
   $('#suggestions').replaceChildren();

@@ -8,7 +8,7 @@ Open `index.html` in a modern browser, or serve this folder with `python3 -m htt
 
 The first visit opens **Demo dressing room**, with a cherry tee, black trousers and white sneakers already on the model. **Your Saved Outfits** holds looks you choose to save. Find demo looks with the Dressing Room filters and open them in **Build a Look**.
 
-Choose **Use my own wardrobe** to manage your clothing. **Add demo pieces** copies the fitted demo garments into My Wardrobe for outfit suggestions, try-on and saving. Each copy is labeled **From demo**. Personal and demo outfits, plans and wear histories are stored separately.
+Choose **Use my own wardrobe** to manage your clothing. My Wardrobe starts with the fitted demo pieces, labeled **From demo**. Build a Look uses this same collection alongside the pieces you add. The personal Dressing Room offers fitted looks when their pieces are available, plus combinations from your wardrobe. You can remove starter pieces and bring them back with **Add demo pieces**. Personal and demo outfits, plans and wear histories are stored separately in each browser.
 
 ## Main features
 
@@ -65,4 +65,4 @@ The separate local [FitCheck agent harness](fitcheck-agent-harness/README.md) pr
 
 ## Publishing
 
-Publish the full static folder, including every script, `assets/demo` and `assets/studio`. A feature-branch push does not update a site configured to deploy from `main`. If using GitHub Pages branch deployment, choose `main` and `/ (root)` in repository Settings → Pages. A successful Git push must still be followed by checking the deployment in the hosting service.
+The [live demo](https://lunamarrero5-bit.github.io/GHL/) publishes from `gh-pages` at `/ (root)`. Include all app scripts, styles and assets when updating that branch, and preserve the Class 14 handout at `class-14.html` and `class-14.pdf`. Verify the live site after the branch deploys.

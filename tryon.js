@@ -15,7 +15,7 @@ function renderAvatarPieces(target,items,namespace,overrides={},useStyledPhoto=t
     (namespace==='suggestion' && item===FitCheckPhotoStudio.standardRainJacket);
   const pieces=selectedItems.filter(item=>hasItemPhoto(item) || usesDemoLayer(item) || FitCheckPhotoStudio.fittedProductLayer(preset.id,item));
   const missingPhotos=selectedItems.length-pieces.length;
-  const styled=useStyledPhoto?FitCheckPhotoStudio.lookup({},pieces,{allowDemo:isDemoMode,overrides}):null;
+  const styled=useStyledPhoto?FitCheckPhotoStudio.lookup({},pieces,{allowDemo:isDemoMode,allowSamples:!isDemoMode,overrides}):null;
   if(styled) {
     stage.dataset.mode='styled-demo';
     const photo=element('img','studio-base studio-styled-photo');photo.alt=`Generated styled demo photograph wearing ${pieces.map(item=>item.name).join(', ')}`;
@@ -71,6 +71,7 @@ function renderAvatarPieces(target,items,namespace,overrides={},useStyledPhoto=t
     if (fitted) {
       image.style.clipPath = fitted.clipPath;
       if (fitted.transform) image.style.transform = fitted.transform;
+      if (fitted.className) image.classList.add(fitted.className);
       image.addEventListener('load',()=>{
         if (fitted.baseClipPath) body.style.clipPath = fitted.baseClipPath;
         if (fitted.coversArms || fitted.legMaskEnd) {
@@ -79,8 +80,15 @@ function renderAvatarPieces(target,items,namespace,overrides={},useStyledPhoto=t
           updateBodyMask();
         }
         image.hidden=false;
+        if (fitted.lettering) {
+          const print = element('div', 'studio-crewneck-print');
+          print.setAttribute('aria-hidden','true');
+          print.append(...Array.from(fitted.lettering, letter => element('span','',letter)));
+          image.after(print);
+        }
       },{once:true});
       image.addEventListener('error',()=>{
+        if (fitted.className) image.classList.remove(fitted.className);
         if (hasItemPhoto(item)) loadCutout();
         else if (namespace==='builder') $('#tryon-status').textContent = 'The linked preview could not load. Add a photo to try on this piece.';
       },{once:true});

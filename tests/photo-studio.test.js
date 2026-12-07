@@ -133,7 +133,7 @@ test('the rain jacket and coordinated workout separates have fitted layers',()=>
 
 test('demo suggestions match outfit-level occasion, temperature, and sheltered rain tags',()=>{
   const suggest = (occasion,weather,rain=false) => P.suggest(items(),{occasion,weather,rain}).looks.map(look=>look.key);
-  assert.deepEqual(suggest('Casual','mild'),['casual','casual-layer','harper-kayla','soriya-eyelet','rain-workout']);
+  assert.deepEqual(suggest('Casual','mild'),['casual','casual-layer','darden-crewneck-denim','harper-kayla','soriya-eyelet','rain-workout']);
   assert.deepEqual(suggest('Work','mild'),['casual-layer','harper-kayla']);
   assert.deepEqual(suggest('Going out','hot'),['dress','soriya-skirt','satin-heels']);
   assert.deepEqual(suggest('Going out','cold'),['dress-layer','satin-blazer-heels']);
@@ -152,12 +152,15 @@ test('demo suggestions match outfit-level occasion, temperature, and sheltered r
   assert.deepEqual(P.suggest(dryWardrobe,{occasion:'Work',weather:'mild'}).looks.map(look=>look.key),['harper-kayla']);
 });
 
-test('every demo occasion and temperature returns a complete fitted look in both dry and rainy conditions',()=>{
+test('demo and personal wardrobes provide the same fitted looks across conditions',()=>{
   const wardrobe = items();
+  const samples = F.validate({items:P.missingWardrobeSamples([]),outfits:[]}).items;
   for (const occasion of F.occasions) for (const weather of ['cold','mild','hot']) for (const rain of [false,true]) {
     const {looks} = P.suggest(wardrobe,{occasion,weather,rain});
     const scenario = `${occasion} / ${weather} / ${rain?'rain':'dry'}`;
     assert.ok(looks.length,scenario);
+    const personal = P.suggest(samples,{occasion,weather,rain,useSamples:true}).looks;
+    assert.deepEqual(personal,looks.map(look=>({...look,itemIds:look.itemIds.map(id=>`sample-${id}`)})),scenario);
     for (const look of looks) {
       assert.ok(!rain || (look.style.rainLayer && look.itemIds.includes('demo-rain-jacket')),scenario);
       const pieces = look.itemIds.map(id=>wardrobe.find(item=>item.id===id));

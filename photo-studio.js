@@ -42,6 +42,12 @@
         when:'Weekend brunch, a casual office day, or errands in cool weather.'}
     },
     {
+      key:'darden-crewneck-denim', name:'Darden Crewneck, Harper Jeans & Sneakers',
+      itemIds:[demo.dardenCrewneckId,demo.denimIds.harper,'demo-shoes'],
+      style:{occasions:['Casual'],temperatures:['cold','mild'],
+        when:'A class day, campus coffee, or weekend errands in cool, dry weather.'}
+    },
+    {
       key:'harper-kayla',name:'White Kayla Shirt, Harper Jeans & Sneakers',
       itemIds:[demo.denimIds.kaylaWhite,demo.denimIds.harper,'demo-shoes'],
       style:{occasions:['Casual','Work'],temperatures:['mild'],shelteredRain:true,
@@ -464,6 +470,7 @@
   // Stretch from the cuff line so the collar and shoulders reach the base model's neckline.
   const whiteKaylaTransform='scale(1.012, 1.028)';
   const blackKaylaTransform='scaleY(1.025)';
+  const dardenCrewneckStyle = { className: 'studio-darden-crewneck', lettering: 'DARDEN', transform: 'scaleX(1.025)' };
   const balancedLayers = {
     [demo.denimIds.harper]:{
       ...fittedPhotoLayer('assets/studio/photos/balanced-harper-jeans.png',harperOutline),
@@ -478,6 +485,9 @@
     [demo.denimIds.kaylaWhite]:{...fittedPhotoLayer(whiteKaylaPhoto,whiteKaylaOutline),transform:whiteKaylaTransform},
     [demo.denimIds.kaylaBlack]:{...fittedPhotoLayer(blackKaylaPhoto,blackKaylaOutline),transform:blackKaylaTransform},
     [demo.knitwearIds.sweater]:fittedPhotoLayer(oatmealSweaterPhoto,oatmealSweaterOutline),
+    [demo.dardenCrewneckId]:{
+      ...fittedPhotoLayer(oatmealSweaterPhoto,oatmealSweaterOutline), ...dardenCrewneckStyle
+    },
     [demo.knitwearIds.boots]:{
       ...fittedPhotoLayer('assets/studio/photos/balanced-black-ankle-boots.png',ankleBootLeft,ankleBootRight),
       baseClipPath:'inset(0 0 12.05%)',
@@ -516,6 +526,9 @@
     [demo.denimIds.kaylaWhite]:{...fittedPhotoLayer(whiteKaylaPhoto,blazerOpening(whiteKaylaOutline,745)),transform:whiteKaylaTransform},
     [demo.denimIds.kaylaBlack]:{...fittedPhotoLayer(blackKaylaPhoto,blazerOpening(blackKaylaOutline,745)),transform:blackKaylaTransform},
     [demo.knitwearIds.sweater]:fittedPhotoLayer(oatmealSweaterPhoto,blazerOpening(oatmealSweaterOutline,745)),
+    [demo.dardenCrewneckId]:{
+      ...fittedPhotoLayer(oatmealSweaterPhoto,blazerOpening(oatmealSweaterOutline,745)), ...dardenCrewneckStyle
+    },
     [demo.workoutIds.tank]:{...fittedPhotoLayer(berryWorkoutPhoto,blazerOpening(berryTankOutline)),transform:berryWorkoutTransform},
     'demo-top':fittedPhotoLayer(casualPhoto,blazerOpening(balancedTeeOutline)),
     [demo.soriyaTopId]:fittedPhotoLayer(soriyaPhoto,blazerOpening(soriyaTopOutline)),
@@ -559,10 +572,12 @@
     return original ? fittedLayer(presetId,original,options) : null;
   }
 
-  function lookup(profile,items,{allowDemo=false,overrides={}}={}) {
-    if(!allowDemo || Object.keys(overrides).length || !shapes.includes(profile.shape || 'balanced'))return null;
-    if(!items.every(matchesOriginal))return null;
-    const key=Object.keys(outfits).find(name=>outfits[name].length===items.length && outfits[name].every(id=>items.some(item=>item.id===id)));
+  function lookup(profile,items,{allowDemo=false,allowSamples=false,overrides={}}={}) {
+    if((!allowDemo && !allowSamples) || Object.keys(overrides).length || !shapes.includes(profile.shape || 'balanced'))return null;
+    const origin = allowSamples ? 'sample' : 'demo';
+    if(!items.every(item => item.origin===origin && matchesOriginal(item,allowSamples)))return null;
+    const ids = new Set(items.map(fittedSourceId));
+    const key=Object.keys(outfits).find(name=>outfits[name].length===items.length && outfits[name].every(id=>ids.has(id)));
     if(!key)return null;
     return {src:`assets/studio/photos/${profile.shape || 'balanced'}-${key}.png`,key,name:names[key],style:styles[key]};
   }
@@ -575,10 +590,12 @@
     return categories.size===items.length && categories.has('Shoes') && hasBase;
   }
 
-  function suggest(items,{occasion,weather,rain=false,rediscover=false},underused) {
+  function suggest(items,{occasion,weather,rain=false,rediscover=false,useSamples=false},underused) {
     const rainy = rain || weather==='rain';
     const band = weather==='rain' ? 'mild' : weather;
-    const available = new Map(items.filter(item=>item.availability!=='laundry').map(item=>[item.id,item]));
+    const origin = useSamples ? 'sample' : 'demo';
+    const available = new Map(items.filter(item=>item.origin===origin && item.availability!=='laundry')
+      .map(item=>[fittedSourceId(item),item]));
     if (rainy && !available.has(rainJacketId)) {
       return {looks:[],message:'The demo rain jacket is unavailable. Make it available to see rainy-day outfits.'};
     }
@@ -601,7 +618,7 @@
         seen.add(signature);
       }
       const score=rediscover ? pieces.filter(item=>underused(item)).length/pieces.length : 0;
-      return [{key,name,style,itemIds:[...itemIds],occasion,weather,rain:rainy,score}];
+      return [{key,name,style,itemIds:pieces.map(item=>item.id),occasion,weather,rain:rainy,score}];
     }).sort((a,b)=>b.score-a.score);
     const message = looks.length
       ? `${looks.length} outfit ${looks.length===1?'match':'matches'}. Select a piece to try it on.`

@@ -12,7 +12,7 @@ The built-in image_gen tool generated these original, unbranded, photorealistic 
 
 They are generated demo imagery, not photographs of actual user-owned products or merchandise offered for sale. The UI labels the demo workspace and demo pieces. The original generated PNGs are included without pixel edits. Alpha-channel bounds were inspected to set photo-placement metadata; that inspection does not alter the image files. The exact prompt set is in [assets/demo/PROMPTS.md](assets/demo/PROMPTS.md).
 
-All garment images in the personal workspace are uploaded by the user. The site contains no retailer product gallery, prices, product links, checkout or shopping integration. Prior example-image URL formats are recognized only to recover older saved data; those photos are not loaded or displayed.
+My Wardrobe includes fitted demo pieces alongside photos and links added by the user. The [UVA Bookstore’s Darden Arch Crew Sweatshirt](https://www.uvabookstores.com/Darden-Crew-Arch) is the source of `assets/demo/darden-arch-crewneck.jpg`. Its preview uses the fitted sweater outline with heather navy coloring and orange lettering rendered by the app.
 
 ## Photographic human references
 

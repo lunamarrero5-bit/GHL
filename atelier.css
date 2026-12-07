@@ -136,13 +136,13 @@ main { max-width: 1440px; padding: 0 4.5%; }
 .context-panel { background: #f7f5ee; border: 1px solid #ccc7b9; border-radius: 0; padding: 10px 24px 24px; }
 select, input { border-radius: 0; background: #faf9f6; border-color: #cfc8bc; font-size: 12px; }
 .context-panel label { font-size: 13px; font-weight: 400; letter-spacing: 0; margin-top: 22px; }
-.context-panel :is(select, input[type=number], .unit-buttons button), .occasion-filter select {
+.context-panel :is(select, input[type=number], .unit-buttons button) {
   min-height: 46px;
   font: 400 16px / 1.25 var(--font-ui);
 }
 .context-panel select, .context-panel input[type=number] { border-radius: 4px; padding: 11px; width: 100%; }
 .occasion-filter { font-size: 13px; }
-.occasion-filter select { border-radius: 4px; }
+.occasion-filter select { border-radius: 4px; min-height: 44px; font: inherit; }
 .context-panel select, .occasion-filter select {
   appearance: none;
   padding-inline: 11px 32px;
@@ -290,6 +290,17 @@ dialog::backdrop { background: #1c1712a6; backdrop-filter: blur(6px); }
 #toast { border-radius: 0; background: #29251f; }
 .model-canvas { height: 100%; aspect-ratio: 320 / 520; position: relative; flex-shrink: 0; }
 .studio-base, .studio-garment-layer { position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; object-fit:fill; padding:0; margin:0; pointer-events:none; }
+.studio-darden-crewneck { filter: grayscale(1) sepia(.24) hue-rotate(175deg) saturate(1.9) brightness(.50); }
+.studio-crewneck-print {
+  position: absolute; top: 22.5%; left: 38.95%; width: 21.5%;
+  display: flex; justify-content: center; container-type: inline-size; pointer-events: none;
+  color: #ec4b21; font-family: Georgia, serif; font-weight: 900; line-height: 1;
+}
+.studio-crewneck-print span { font-size: 19cqw; -webkit-text-stroke: .55cqw #fff5e8; paint-order: stroke fill; }
+.studio-crewneck-print span:nth-child(1) { transform: translateY(17%) rotate(-12deg); }
+.studio-crewneck-print span:nth-child(2) { transform: translateY(6%) rotate(-6deg); }
+.studio-crewneck-print span:nth-child(5) { transform: translateY(6%) rotate(6deg); }
+.studio-crewneck-print span:nth-child(6) { transform: translateY(17%) rotate(12deg); }
 .studio-load-error { position:absolute; bottom:0; left:0; right:0; background:#fff8eb; color:#713d25; padding:8px; font-size:10px; }
 .avatar-canvas { overflow: hidden; }
 .garment-dialog { width: min(1040px, calc(100% - 30px)); padding: 28px; }

@@ -60,10 +60,10 @@ function suggestedOutfitPreview(pieces, pieceTiles) {
   return presentation;
 }
 
-function renderDemoSuggestion(host,look,pieces) {
+function renderFittedSuggestion(host,look,pieces) {
   const card = element('article','look-card');
   const heading = element('div','look-heading');
-  heading.append(element('span','eyebrow','DEMO OUTFIT IDEA'),element('span','pill',`${lookIndex+1} of ${activeLooks.length}`));
+  heading.append(element('span','eyebrow',isDemoMode?'DEMO OUTFIT IDEA':'FROM YOUR WARDROBE'),element('span','pill',`${lookIndex+1} of ${activeLooks.length}`));
   const details = element('div','look-description');
   details.append(
     element('h3','',look.name),
@@ -101,7 +101,7 @@ function renderSuggestions() {
   const look=activeLooks[lookIndex]; const pieces=look.itemIds.map(id=>state.items.find(i=>i.id===id));
   const preset = FitCheckHuman.presetFor();
   if(pieces.some(item=>!item || !canUseItem(item) || item.availability==='laundry' || (isDemoMode && !FitCheckPhotoStudio.fittedLayer(preset.id,item)))) { activeLooks=[]; suggestionMessage='Your closet changed. Find outfit ideas again to use the latest pieces.'; return renderSuggestions(); }
-  if(isDemoMode) return renderDemoSuggestion(host,look,pieces);
+  if(look.style) return renderFittedSuggestion(host,look,pieces);
   const previewPieces = look.suggestedRainJacket ? [...pieces,FitCheckPhotoStudio.standardRainJacket] : pieces;
   const card=element('article','look-card');
   const top=element('div','look-heading'); top.append(element('span','eyebrow',`${look.occasion.toUpperCase()} / FROM YOUR WARDROBE`),element('span','pill',`${lookIndex+1} of ${activeLooks.length}`));
@@ -232,12 +232,17 @@ function findStyleIdeas(choice = '') {
   if (choice === 'switch') $('#style-weather').value = weather;
   const options = {occasion:$('#style-occasion').value, weather, rain:$('#style-rain').checked, rediscover:$('#favor-unworn').checked};
   const pool = state.items.filter(canUseItem);
-  const result = isDemoMode
-    ? FitCheckPhotoStudio.suggest(pool,options,FitCheck.underused)
-    : FitCheck.suggest(pool,options);
-  activeLooks = result.looks;
+  const fitted = FitCheckPhotoStudio.suggest(pool,{...options,useSamples:!isDemoMode},FitCheck.underused);
+  const personal = isDemoMode ? null : FitCheck.suggest(pool,options);
+  activeLooks = fitted.looks;
+  if (personal) {
+    const signature = look => [...look.itemIds].sort().join('|');
+    const fittedSignatures = new Set(activeLooks.map(signature));
+    activeLooks = [...activeLooks, ...personal.looks.filter(look=>!fittedSignatures.has(signature(look)))];
+  }
   lookIndex = 0;
-  suggestionMessage = result.message;
+  suggestionMessage = isDemoMode ? fitted.message : activeLooks.length
+    ? `${activeLooks.length} outfit ${activeLooks.length===1?'idea':'ideas'} from your wardrobe.` : personal.message;
   renderSuggestions();
 }
 $('#style-form').addEventListener('submit', event => { event.preventDefault(); findStyleIdeas(); });
@@ -303,8 +308,9 @@ $('#plan-form').addEventListener('submit',event=>{event.preventDefault();const d
 $('#export-backup').addEventListener('click',()=>{try {const data=recoveryMode?localStorage.getItem(STORAGE_KEY):JSON.stringify({...state,version:2},null,2);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=element('a');a.href=url;a.download=`the-wardrobe-edit-${isDemoMode?'demo-':''}${recoveryMode?'recovery-':''}${FitCheck.day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{notify('The browser prevented access to your saved data.');}});
 $('#import-backup').addEventListener('change',async event=>{
   const file=event.target.files[0];if(!file)return;$('#backup-error').textContent='';
-  try{if(file.size>8*1024*1024)throw Error('Backup must be smaller than 8 MB.');const restored=FitCheck.validate(JSON.parse(await file.text()));if(!isDemoMode&&restored.items.some(item=>item.origin==='demo'))throw Error('Switch to the demo wardrobe before restoring a demo backup.');
+  try{if(file.size>8*1024*1024)throw Error('Backup must be smaller than 8 MB.');let restored=FitCheck.validate(JSON.parse(await file.text()));if(!isDemoMode&&restored.items.some(item=>item.origin==='demo'))throw Error('Switch to the demo wardrobe before restoring a demo backup.');
     if(isDemoMode) restored.items=FitCheckDemo.includeFittedPieces(restored.items);
+    else restored=includeStarterPieces(restored);
     if(!confirm(`Replace this browser’s closet with ${restored.items.length} pieces, ${restored.outfits.length} outfits and ${restored.plans.length} plans? Download your current backup first if you need it.`))return;
     // Write before changing in-memory state, so a full store cannot erase the current closet.
     localStorage.setItem(STORAGE_KEY,JSON.stringify(restored));undoState=state;$('#undo-change').hidden=recoveryMode;state=restored;recoveryMode=false;selected.clear();activeLooks=[];suggestionMessage='Your backup is restored. Find new ideas using your restored closet.';render();renderSuggestions();notify('Backup restored successfully.');

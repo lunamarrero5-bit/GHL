@@ -8,6 +8,13 @@
     ['demo-dress','Black satin midi dress','Dresses','Black','Going out','black-dress'],
     ['demo-shoes','White leather sneakers','Shoes','White','Casual','white-sneakers']
   ].map(([id,name,category,color,occasion,file])=>({id,name,category,color,occasion,image:`assets/demo/${file}.png`,origin:'demo',availability:'ready',wears:[]}));
+  const dardenCrewneckId = 'demo-darden-arch-crewneck';
+  const dardenCrewneck = {
+    id: dardenCrewneckId, name: 'Darden Arch crewneck', category: 'Tops', color: 'Heather Navy', occasion: 'Casual',
+    image: 'assets/demo/darden-arch-crewneck.jpg', productUrl: 'https://www.uvabookstores.com/Darden-Crew-Arch',
+    origin: 'demo', availability: 'ready', wears: []
+  };
+  items.push(dardenCrewneck);
   const workoutIds = Object.freeze({tank:'demo-berry-workout-tank',shorts:'demo-berry-bike-shorts',jacket:'demo-lavender-training-jacket'});
   const activewear = [
     ['demo-rain-jacket','Black hooded rain jacket','Layers','Black','Casual','assets/studio/photos/balanced-rain-jacket.png'],
@@ -72,7 +79,10 @@
     if (code) return items.find(item=>sources[item.id]?.code===code);
     try {
       const url = new URL(value);
-      if (url.protocol!=='https:' || url.hostname!=='shop.lululemon.com' || url.username || url.password) return;
+      if (url.protocol!=='https:' || url.username || url.password) return;
+      if (['www.uvabookstores.com','uvabookstores.com'].includes(url.hostname) &&
+          url.pathname.replace(/\/$/,'').toLowerCase()==='/darden-crew-arch') return dardenCrewneck;
+      if (url.hostname!=='shop.lululemon.com') return;
       const productId = url.pathname.match(/^\/p\/[^/]+(?:\/[^/]+\/_)?\/(vggwe5mu1w|prod8780551)\/?$/i);
       if (productId && url.searchParams.get('color')==='30210') return graphiteAlign;
     } catch {}
@@ -88,7 +98,7 @@
   function addExamples(existing){const ids=new Set(existing.map(item=>item.id));return [...existing,...wardrobe().filter(item=>sources[item.id]&&!ids.has(item.id))];}
   function includeFittedPieces(existing) {
     const ids = new Set(existing.map(item=>item.id));
-    const fittedIds = [capriceHeelId,paisleighSkirtId,soriyaTopId,soriyaShortsId,...activewear.map(item=>item.id),...Object.values(denimIds),...Object.values(knitwearIds)];
+    const fittedIds = [dardenCrewneckId,capriceHeelId,paisleighSkirtId,soriyaTopId,soriyaShortsId,...activewear.map(item=>item.id),...Object.values(denimIds),...Object.values(knitwearIds)];
     const missing = wardrobe().filter(item=>fittedIds.includes(item.id) && !ids.has(item.id));
     const jacket = activewear.find(item=>item.id==='demo-rain-jacket');
     const trainingJacket = activewear.find(item=>item.id===workoutIds.jacket);
@@ -105,6 +115,6 @@
     });
     return [...updated,...missing];
   }
-  const api={denimIds,knitwearIds,workoutIds,capriceHeelId,paisleighSkirtId,soriyaTopId,soriyaShortsId,graphiteAlignId,includeFittedPieces,items,images:items.map(item=>item.image),wardrobe,sources,addExamples,productReference,productImage,initialSelection:['demo-top','demo-pants','demo-shoes']};
+  const api={dardenCrewneckId,denimIds,knitwearIds,workoutIds,capriceHeelId,paisleighSkirtId,soriyaTopId,soriyaShortsId,graphiteAlignId,includeFittedPieces,items,images:items.map(item=>item.image),wardrobe,sources,addExamples,productReference,productImage,initialSelection:['demo-top','demo-pants','demo-shoes']};
   root.FitCheckDemo=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

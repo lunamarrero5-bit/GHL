@@ -24,7 +24,8 @@
   function productDetails(value) {
     const url = parseProductLink(value);
     if (!url) return {};
-    const reference = url.hostname==='shop.lululemon.com' ? demo.productReference(value) : undefined;
+    const reference = /^(shop\.lululemon\.com|(?:www\.)?uvabookstores\.com)$/.test(url.hostname)
+      ? demo.productReference(value) : undefined;
     if (reference) {
       const {name,category,color} = reference;
       return {name,category,color};
@@ -89,7 +90,7 @@
       if (isWardrobeSample(item)) return 'sample';
       return isOwned(item) ? 'owned' : 'unconfirmed';
     }
-    return { items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:origin(i), availability:i.availability || 'unknown', wears:i.wears || [], ...(i.productUrl?{productUrl:parseProductLink(i.productUrl).href}:{}), ...(i.category==='Layers' && i.rainReady!==undefined?{rainReady:i.rainReady}:{}), ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})) };
+    return { items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:origin(i), availability:i.availability || 'unknown', wears:i.wears || [], ...(i.productUrl?{productUrl:parseProductLink(i.productUrl).href}:{}), ...(i.category==='Layers' && i.rainReady!==undefined?{rainReady:i.rainReady}:{}), ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})), ...(data.starterPiecesAdded===true?{starterPiecesAdded:true}:{}) };
   }
   const lastWorn = i => (i.wears || []).slice().sort().at(-1) || '';
   const underused = (i, today = day()) => !lastWorn(i) || (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${lastWorn(i)}T12:00:00Z`)) / 86400000 >= 30;

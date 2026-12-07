@@ -226,3 +226,12 @@ test('all fitted demo pieces can be copied into a personal wardrobe without dupl
   assert.ok(restored.every(item=>F.isWardrobeSample(item) && P.fittedLayer('balanced',item) && !F.isOwned(item)));
   assert.ok(F.suggest(restored,{occasion:'Casual',weather:'mild'}).looks.length);
 });
+
+test('the rain jacket uses a garment-only tile for both the demo and copied wardrobe piece',()=>{
+  const original = P.standardRainJacket;
+  const copy = P.missingWardrobeSamples([]).find(item=>P.fittedSourceId(item)===original.id);
+  const tile = P.thumbnailFor(original);
+  assert.equal(P.thumbnailFor(copy),tile);
+  assert.notEqual(tile,P.fittedLayer('balanced',copy).src);
+  assert.ok(fs.existsSync(path.join(__dirname,'..',tile)));
+});

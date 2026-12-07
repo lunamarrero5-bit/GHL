@@ -614,5 +614,10 @@
     return demo.wardrobe().filter(item=>!ids.has(`sample-${item.id}`) && fittedLayer('balanced',item))
       .map(item=>({...item,id:`sample-${item.id}`,origin:'sample'}));
   }
-  const api={lookup,fittedLayer,fittedSourceId,fittedProductLayer,isFittedOutfit,missingWardrobeSamples,outfits,images,suggest,styleSummary,standardRainJacket};root.FitCheckPhotoStudio=api;if(typeof module!=='undefined')module.exports=api;
+  function thumbnailFor(item) {
+    return fittedSourceId(item)===rainJacketId && matchesOriginal(item,true)
+      ? 'assets/demo/black-hooded-rain-jacket.png'
+      : item.image;
+  }
+  const api={lookup,fittedLayer,fittedSourceId,fittedProductLayer,isFittedOutfit,missingWardrobeSamples,thumbnailFor,outfits,images,suggest,styleSummary,standardRainJacket};root.FitCheckPhotoStudio=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

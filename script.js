@@ -110,7 +110,9 @@ function itemImage(item) {
   const frame = element('span', 'garment-photo');
   const message = element('span', 'photo-unavailable', 'Add a photo of this piece');
   // Old custom illustrations can still be restored from a backup, but never displayed.
-  const src = hasItemPhoto(item) || item===FitCheckPhotoStudio.standardRainJacket ? item.image : FitCheckDemo.productImage(item.productUrl);
+  const src = hasItemPhoto(item) || item===FitCheckPhotoStudio.standardRainJacket
+    ? FitCheckPhotoStudio.thumbnailFor(item)
+    : FitCheckDemo.productImage(item.productUrl);
   if (!src) { frame.append(message); return frame; }
   const img = element('img');
   img.alt = item.name; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
@@ -229,7 +231,7 @@ function renderDemoPieces(pieces) {
     card.dataset.id = item.id;
     card.setAttribute('aria-pressed', String(selected.has(item.id)));
     const image = element('img');
-    image.src = item.image;
+    image.src = FitCheckPhotoStudio.thumbnailFor(item);
     image.alt = '';
     card.append(image, element('span', '', item.name));
     card.addEventListener('click', () => {

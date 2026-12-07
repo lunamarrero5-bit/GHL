@@ -88,3 +88,9 @@ Product listing: https://shop.lululemon.com/p/align-pant-full-length-28/vggwe5mu
 Photo: https://images.lululemon.com/is/image/lululemon/LW5BOBS_030210_1
 
 Use case identity-preserve. Make a full-length fitted try-on asset. Reference 1 is the fixed-pose 984×1599 standing FitCheck model and is the only person and composition to preserve. Reference 2 is solely the clothing reference: graphite grey lululemon Align high-rise 28-inch leggings, a smooth matte charcoal fabric, clean high waistband with the subtly dipped lower seam, and fitted ankle length. Replace ONLY the base model's taupe shorts with these leggings. Keep her taupe tank, original expression, hair, neck, hands, arm position, exact leg stance, feet, alignment and scale from Reference 1. Extend the leggings all the way to just above both ankles, without skin peeking along either calf. Maintain the base model's original straight-legged frontal pose rather than the retailer's angled pose. Preserve full model head-to-toe centered on the original vertical canvas and use a solid white background. No logos, text or props.
+
+## Black hooded rain jacket thumbnail
+
+Generated with the built-in image tool using the fitted rain jacket image as the garment reference.
+
+Create a square, photorealistic ecommerce product-only image of the hooded rain jacket shown in the reference, in true matte black. Ghost mannequin garment standing by itself against warm white, with the hood up in its natural shape to show it, a central black zipper, two discreet diagonal zip pockets and subtle shaped seam lines. Match the fitted waist, hip-length hem, and narrow full-length sleeves. Show the front straight on; keep the silhouette and both cuffs completely inside the frame with clean surrounding space. The reference person's head, neck, torso, hands, legs, feet and all other clothes must be absent. No model, skin, hanger, text, or branding. Clean studio lighting with enough contrast to show black fabric detail.

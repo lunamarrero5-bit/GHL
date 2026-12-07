@@ -241,11 +241,11 @@ select, input { border-radius: 0; background: #faf9f6; border-color: #cfc8bc; fo
 .demo-piece-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 28px; }
 .demo-piece-grid .demo-look-card { gap: 4px; padding: 8px; }
 .demo-piece-grid img { height: 76px; background: transparent; }
-img[src="assets/studio/photos/balanced-rain-jacket.png"] { filter: grayscale(1) brightness(.48) contrast(1.12); }
+.studio-garment-layer[src="assets/studio/photos/balanced-rain-jacket.png"] { filter: grayscale(1) brightness(.48) contrast(1.12); }
 img:is([src="assets/demo/lavender-training-jacket.png"], [src="assets/studio/photos/balanced-lavender-training-jacket.png"]) {
   filter: grayscale(1) brightness(1.25);
 }
-:is(.demo-piece-grid,.look-preview) [data-id="demo-rain-jacket"] img, :is(.demo-piece-grid,.look-preview) [data-id="demo-workout-tank"] img { object-fit:cover; object-position:50% 28%; }
+:is(.demo-piece-grid,.look-preview) [data-id="demo-workout-tank"] img { object-fit:cover; object-position:50% 28%; }
 :is(.demo-piece-grid,.look-preview) [data-id="demo-workout-leggings"] img { object-fit:cover; object-position:50% 74%; }
 :is(.demo-piece-grid,.look-preview) [data-id="demo-soriya-eyelet-shorts"] img { object-fit: cover; object-position: 50% 88%; }
 .demo-piece-grid .demo-look-card span { font-size: 12px; line-height: 1.35; }

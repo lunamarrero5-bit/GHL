@@ -15,7 +15,7 @@ test('integration: controller waits for confirmation, then real suggestions and 
   const result=await page.evaluate(()=>{
     findStyleIdeas('keep');
     return {looks:activeLooks,weather:document.querySelector('#style-weather').value,
-      note:document.querySelector('#suggestions .weather-note')?.textContent,
+      layerRendered:!!document.querySelector('#suggestions .look-preview [data-id="demo-blazer"]'),
       rendered:document.querySelectorAll('#suggestions .look-card').length,
       demo:JSON.parse(localStorage.getItem('fitcheck-demo-v1')),
       personal:JSON.parse(localStorage.getItem('fitcheck-v1'))};
@@ -24,7 +24,7 @@ test('integration: controller waits for confirmation, then real suggestions and 
   assert.ok(result.looks.every(look=>look.weather==='cold'&&look.itemIds.includes('demo-blazer')));
   assert.equal(result.weather,'cold');
   assert.equal(result.rendered,1);
-  assert.match(result.note,/layer is included/);
+  assert.equal(result.layerRendered,true);
   assert.deepEqual(result.demo,state,'Requesting ideas must not write wardrobe data');
   assert.deepEqual(result.personal,{items:[],outfits:[],plans:[]});
   assert.deepEqual(errors,[]);

@@ -7,17 +7,17 @@
   <meta name="description" content="Your wardrobe, made personal. Rediscover your clothes and style outfits on a standing model.">
   <title>The Wardrobe Edit</title>
   <link rel="stylesheet" href="style.css?v=site-typography">
-  <link rel="stylesheet" href="atelier.css?v=shared-wardrobe">
+  <link rel="stylesheet" href="atelier.css?v=weather-edit">
   <script src="human-model.js?v=photo-studio-v1" defer></script>
   <script src="tryon-core.js?v=photo-studio-v1" defer></script>
   <script src="studio-layers.js" defer></script>
-  <script src="demo.js?v=shared-wardrobe" defer></script>
-  <script src="photo-studio.js?v=shared-wardrobe" defer></script>
-  <script src="core.js?v=shared-wardrobe" defer></script>
-  <script src="script.js?v=shared-wardrobe" defer></script>
+  <script src="demo.js?v=weather-edit" defer></script>
+  <script src="photo-studio.js?v=weather-edit" defer></script>
+  <script src="core.js?v=weather-edit" defer></script>
+  <script src="script.js?v=weather-edit" defer></script>
   <script src="temperature.js?v=temperature-precision" defer></script>
-  <script src="experience.js?v=shared-wardrobe" defer></script>
-  <script src="tryon.js?v=shared-wardrobe" defer></script>
+  <script src="experience.js?v=weather-edit" defer></script>
+  <script src="tryon.js?v=weather-edit" defer></script>
   <script src="atelier.js?v=dressing-room-layout" defer></script>
 </head>
 <body>
@@ -92,12 +92,13 @@
     <section id="builder-view" class="view" aria-labelledby="builder-heading" hidden>
       <div class="section-heading"><div><p class="eyebrow">A LITTLE MIX. A LITTLE MATCH.</p><h2 id="builder-heading" tabindex="-1">Build a Look</h2></div></div>
       <p class="section-intro" id="builder-intro"></p>
+      <div class="builder-filters" role="group" aria-label="Filter clothing categories"><button type="button" class="chip active" data-builder-category="All" aria-pressed="true">All</button><button type="button" class="chip" data-builder-category="Tops" aria-pressed="false">Tops</button><button type="button" class="chip" data-builder-category="Bottoms" aria-pressed="false">Bottoms</button><button type="button" class="chip" data-builder-category="Layers" aria-pressed="false">Layers</button><button type="button" class="chip" data-builder-category="Dresses" aria-pressed="false">Dresses</button><button type="button" class="chip" data-builder-category="Shoes" aria-pressed="false">Shoes</button></div>
       <div id="builder-layout" class="builder-layout">
-        <div id="personal-builder-controls" hidden><h3>Choose your pieces</h3><div class="builder-filters" aria-label="Filter clothing categories"><button type="button" class="chip active" data-builder-category="All" aria-pressed="true">All</button><button type="button" class="chip" data-builder-category="Tops" aria-pressed="false">Tops</button><button type="button" class="chip" data-builder-category="Bottoms" aria-pressed="false">Bottoms</button><button type="button" class="chip" data-builder-category="Layers" aria-pressed="false">Layers</button><button type="button" class="chip" data-builder-category="Dresses" aria-pressed="false">Dresses</button><button type="button" class="chip" data-builder-category="Shoes" aria-pressed="false">Shoes</button></div><div id="builder-grid" class="closet-grid builder-grid"></div><p id="builder-empty" class="empty" hidden>Your closet is empty. Add a piece in My closet to get started.</p></div>
+        <div id="personal-builder-controls" hidden><h3>Choose your pieces</h3><div id="builder-grid" class="closet-grid builder-grid"></div><p id="builder-empty" class="empty" hidden>Your closet is empty. Add a piece in My closet to get started.</p></div>
         <aside class="outfit-panel"><div class="builder-avatar-heading"><span class="eyebrow">YOUR PERSONAL DRESSING ROOM</span></div><div id="builder-avatar" class="builder-avatar"></div><p id="tryon-status" class="field-hint" role="status"></p>
             <div id="demo-piece-picker" hidden>
               <h3>Choose a piece</h3>
-              <div id="demo-piece-grid" class="demo-piece-grid" role="group" aria-label="Demo clothing pieces"></div>
+              <div id="demo-piece-grid" class="demo-piece-grid" role="group" aria-label="Demo clothing pieces"></div><p id="demo-builder-empty" class="empty" hidden>No pieces in this category. Choose another category.</p>
             </div>
 <p class="field-hint" id="builder-placement-hint">Uploaded pieces use a 2D placement preview.</p><h3>Your outfit <span id="selection-count" class="count">0</span></h3><div id="selected-items"></div><form id="outfit-form"><label for="outfit-name">Outfit name</label><input id="outfit-name" name="name" maxlength="60" placeholder="e.g. Office Monday" required><label for="outfit-occasion">Occasion</label><select id="outfit-occasion"><option value="Casual">Everyday</option><option>Work</option><option>Going out</option><option>Formal</option><option>Workout</option></select><button class="button dark full" type="submit">Save this outfit ♡</button><button class="text-button full" type="button" id="clear-selection">Clear selection</button></form></aside>
       </div>

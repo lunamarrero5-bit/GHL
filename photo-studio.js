@@ -3,6 +3,7 @@
 (function(root) {
   'use strict';
   const demo=root.FitCheckDemo || (typeof require==='function'?require('./demo.js'):null);
+  const {coat:rainTrench,boots:rainBoots,trousers:summerTrousers,dress:navyMidi}=demo.weatherIds;
   const shapes=['balanced','straight','curve'];
   const outfits={
     casual:['demo-top','demo-pants','demo-shoes'],
@@ -35,6 +36,42 @@
     }
   };
   const fittedLooks = [
+    {
+      key:'espresso-rain-trench',name:'Espresso Trench, Kayla Shirt & Chelsea Boots',
+      itemIds:[demo.denimIds.kaylaWhite,'demo-pants',rainTrench,rainBoots],
+      style:{occasions:['Work','Casual'],temperatures:['cold'],rainLayer:true,rainOnly:true,
+        when:'A cold, rainy commute or a day of errands. An insulated espresso trench and Chelsea boots finish the look.'}
+    },
+    {
+      key:'navy-midi-rain-trench',name:'Midnight Navy Midi, Espresso Trench & Chelsea Boots',
+      itemIds:[navyMidi,rainTrench,rainBoots],
+      style:{occasions:['Formal','Going out'],temperatures:['cold','mild'],rainLayer:true,rainOnly:true,
+        when:'A reception or dinner on a wet evening. Wear the trench and boots in transit and change into dress shoes indoors if the dress code calls for it.'}
+    },
+    {
+      key:'navy-midi-blazer',name:'Midnight Navy Midi, Ivory Blazer & Heels',
+      itemIds:[navyMidi,'demo-blazer',demo.capriceHeelId],
+      style:{occasions:['Formal','Going out'],temperatures:['cold','mild'],
+        when:'An evening reception or cocktail event. The ivory blazer works as an indoor layer.'}
+    },
+    {
+      key:'navy-midi-heels',name:'Midnight Navy Midi & Caprice Heels',
+      itemIds:[navyMidi,demo.capriceHeelId],
+      style:{occasions:['Formal','Going out'],temperatures:['mild','hot'],
+        when:'A dinner or cocktail reception in warm weather. The sleeveless neckline and draped waist keep the look simple.'}
+    },
+    {
+      key:'summer-office-trousers',name:'White Kayla Shirt & Olive Lightweight Trousers',
+      itemIds:[demo.denimIds.kaylaWhite,summerTrousers,'demo-shoes'],
+      style:{occasions:['Work'],temperatures:['hot'],shelteredRain:true,
+        when:'A humid workday or casual office. Carry the light rain jacket for passing showers.'}
+    },
+    {
+      key:'summer-eyelet-trousers',name:'White Eyelet Top & Olive Lightweight Trousers',
+      itemIds:[demo.soriyaTopId,summerTrousers,'demo-shoes'],
+      style:{occasions:['Casual'],temperatures:['hot'],shelteredRain:true,
+        when:'A warm afternoon of errands or coffee. Wear the light rain jacket for the walk if showers are expected.'}
+    },
     {
       key:'oatmeal-knit-boots',name:'Oatmeal Sweater, Lexi Jeans & Ankle Boots',
       itemIds:[demo.knitwearIds.sweater,demo.denimIds.lexi,demo.knitwearIds.boots],
@@ -132,6 +169,8 @@
   ];
   const rainJacketId = 'demo-rain-jacket';
   const rainyTitles = {
+    'summer-office-trousers':'White Kayla Shirt, Olive Trousers & Rain Jacket',
+    'summer-eyelet-trousers':'White Eyelet Top, Olive Trousers & Rain Jacket',
     casual:'Cherry Tee, Trousers & Rain Jacket',
     'casual-layer':'Cherry Tee, Trousers & Rain Jacket',
     'oatmeal-knit-boots':'Oatmeal Sweater, Jeans & Rain Jacket',
@@ -148,7 +187,7 @@
   function styleSummary(style) {
     const occasions = style.occasions.map(value=>value==='Casual'?'Everyday':value).join(' / ');
     const temperatures = style.temperatures.map(value=>temperatureLabels[value]).join(' / ');
-    return [occasions, temperatures, style.rainLayer?'Light rain or dry':style.shelteredRain?'Dry or covered in light rain':'Dry or indoors'].join(' · ');
+    return [occasions, temperatures, style.rainOnly?'Rain':style.rainLayer?'Light rain or dry':style.shelteredRain?'Dry or covered in light rain':'Dry or indoors'].join(' · ');
   }
   const expected=demo.wardrobe();
   const standardRainJacket=Object.freeze(expected.find(item=>item.id===rainJacketId));
@@ -471,7 +510,68 @@
   const whiteKaylaTransform='scale(1.012, 1.028)';
   const blackKaylaTransform='scaleY(1.025)';
   const dardenCrewneckStyle = { className: 'studio-darden-crewneck', lettering: 'DARDEN', transform: 'scaleX(1.025)' };
+  // These points isolate the four new garments on the shared 984 × 1599 model frame.
+  const rainTrenchLeft = [
+    [393,236],[438,233],[426,256],[420,289],[427,324],[448,376],[452,420],[451,550],
+    [452,649],[450,762],[446,845],[435,913],[385,914],[324,906],[289,897],[286,874],
+    [296,810],[306,749],[321,675],[334,615],[347,550],[350,502],[345,542],[330,613],
+    [313,695],[298,757],[291,810],[268,811],[222,816],[220,786],[226,710],[233,654],
+    [247,582],[258,515],[265,450],[278,373],[291,321],[310,299],[333,274],[365,257]
+  ];
+  const rainTrenchRight = [
+    [548,233],[588,235],[620,251],[646,274],[670,299],[685,320],[695,364],[705,424],[714,501],
+    [724,562],[734,625],[743,696],[750,750],[756,801],[755,816],[719,811],[687,812],
+    [678,760],[667,705],[650,638],[631,571],[622,517],[624,559],[636,616],[657,687],
+    [672,744],[685,810],[694,876],[683,895],[642,906],[590,913],[548,915],[542,872],
+    [534,813],[530,752],[528,664],[527,558],[527,440],[532,368],[547,331],[556,298],[554,269]
+  ];
+  const rainBootLeft = [
+    [336,1405],[356,1409],[379,1409],[401,1405],[401,1443],[405,1470],[410,1494],[411,1529],
+    [405,1542],[394,1549],[390,1563],[378,1574],[345,1578],[320,1573],[307,1564],
+    [304,1549],[309,1530],[319,1511],[328,1485],[334,1458]
+  ];
+  const rainBootRight = [
+    [574,1405],[596,1408],[622,1409],[640,1405],[640,1442],[644,1470],[651,1495],[663,1520],
+    [672,1536],[675,1552],[671,1568],[655,1576],[626,1579],[605,1574],[589,1565],
+    [584,1550],[568,1542],[565,1523],[566,1496],[572,1463]
+  ];
+  const summerTrousersOutline = [
+    [319,705],[354,714],[400,720],[454,725],[491,725],[542,724],[594,719],[654,704],
+    [666,733],[672,759],[675,790],[674,822],[670,860],[664,892],[660,928],[654,994],
+    [651,1060],[650,1102],[654,1188],[657,1267],[655,1342],[654,1397],[650,1430],[644,1466],
+    [628,1477],[603,1471],[578,1473],[550,1480],[542,1460],[535,1422],[531,1370],[527,1300],
+    [523,1220],[520,1143],[515,1085],[510,1040],[505,995],[501,955],[498,917],[495,887],[492,856],
+    [491,836],[488,845],[484,877],[480,915],[476,957],[472,994],[468,1030],[465,1068],[461,1117],
+    [457,1165],[453,1220],[449,1275],[445,1338],[440,1398],[434,1437],[426,1466],[422,1480],
+    [397,1474],[372,1473],[351,1476],[332,1478],[325,1462],[321,1434],[316,1365],[315,1290],
+    [316,1220],[319,1168],[324,1113],[323,1047],[319,986],[315,932],[308,874],[304,843],
+    [301,813],[302,783],[305,754],[311,727]
+  ];
+  const navyMidiOutline = [
+    [355,278],[379,273],[384,292],[392,308],[448,312],[489,311],[540,310],[581,307],[588,289],
+    [592,273],[621,279],[615,322],[620,368],[624,393],[623,425],[617,454],[608,478],[600,508],
+    [594,539],[599,565],[612,589],[628,618],[641,645],[649,669],[659,700],[668,748],[670,788],
+    [665,832],[658,874],[655,916],[652,961],[651,1008],[652,1077],[653,1137],[656,1197],
+    [657,1254],[656,1285],[617,1296],[557,1301],[489,1303],[427,1302],[366,1299],
+    [317,1291],[315,1264],[318,1215],[320,1170],[321,1111],[323,1047],[322,995],[319,943],
+    [314,893],[308,852],[303,816],[300,783],[302,754],[310,716],[320,679],[333,643],
+    [346,612],[361,587],[372,562],[375,538],[371,512],[363,482],[355,454],[350,424],
+    [348,392],[355,361],[362,328],[363,306]
+  ];
+  const weatherLayer = (file,bounds,...outlines) => ({
+    ...fittedPhotoLayer(`assets/studio/photos/${file}.png`,...outlines), thumbnailBounds: bounds
+  });
   const balancedLayers = {
+    [rainTrench]:weatherLayer('balanced-insulated-trench',[218,229,757,916],rainTrenchLeft,rainTrenchRight),
+    [rainBoots]:{
+      ...weatherLayer('balanced-chelsea-rain-boots',[303,1403,676,1580],rainBootLeft,rainBootRight),
+      behindClothes:true,baseClipPath:'inset(0 0 11.75%)'
+    },
+    [summerTrousers]:{
+      ...weatherLayer('balanced-lightweight-trousers',[300,703,676,1481],summerTrousersOutline),
+      legMaskEnd:'92.5%'
+    },
+    [navyMidi]:weatherLayer('balanced-navy-cocktail-midi',[299,272,671,1304],navyMidiOutline),
     [demo.denimIds.harper]:{
       ...fittedPhotoLayer('assets/studio/photos/balanced-harper-jeans.png',harperOutline),
       transform:'translateX(.8%) scaleX(1.065)',
@@ -596,14 +696,13 @@
     const origin = useSamples ? 'sample' : 'demo';
     const available = new Map(items.filter(item=>item.origin===origin && item.availability!=='laundry')
       .map(item=>[fittedSourceId(item),item]));
-    if (rainy && !available.has(rainJacketId)) {
-      return {looks:[],message:'The demo rain jacket is unavailable. Make it available to see rainy-day outfits.'};
-    }
     const options = rainy ? [...suggestedOutfits].sort((a,b)=>Number(!!b.style.rainLayer)-Number(!!a.style.rainLayer)) : suggestedOutfits;
     const seen = new Set();
     const looks = options.flatMap(({key,name,itemIds,style})=>{
+      if (style.rainOnly && !rainy) return [];
       if(!style.occasions.includes(occasion) || !style.temperatures.includes(band) || (rainy && !style.shelteredRain && !style.rainLayer)) return [];
       if (rainy && !style.rainLayer) {
+        if (!available.has(rainJacketId)) return [];
         itemIds = [...itemIds.filter(id=>expected.find(item=>item.id===id)?.category!=='Layers'),rainJacketId];
         name = rainyTitles[key] || 'Outfit with a rain jacket';
         style = {...style,rainLayer:true,when:occasion==='Formal' || occasion==='Going out'

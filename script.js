@@ -28,10 +28,12 @@ const $ = (selector) => document.querySelector(selector);
 const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 function includeStarterPieces(wardrobe) {
-  if (wardrobe.starterPiecesAdded) return wardrobe;
-  const copies = FitCheckPhotoStudio.missingWardrobeSamples(wardrobe.items);
+  if (wardrobe.weatherPiecesAdded) return wardrobe;
+  const newIds = new Set(Object.values(FitCheckDemo.weatherIds));
+  const copies = FitCheckPhotoStudio.missingWardrobeSamples(wardrobe.items)
+    .filter(item => !wardrobe.starterPiecesAdded || newIds.has(FitCheckPhotoStudio.fittedSourceId(item)));
   if (wardrobe.items.length + copies.length > 1000) return wardrobe;
-  return { ...wardrobe, items: [...wardrobe.items, ...copies], starterPiecesAdded: true };
+  return { ...wardrobe, items: [...wardrobe.items, ...copies], starterPiecesAdded: true, weatherPiecesAdded: true };
 }
 
 function starterWardrobe() {
@@ -136,7 +138,20 @@ function itemImage(item) {
     img.hidden = true; message.hidden = false; message.textContent = 'Photo unavailable';
   });
   img.src = src;
-  frame.append(img, message); return frame;
+  const layer = FitCheckPhotoStudio.fittedLayer('balanced',item);
+  if (layer?.thumbnailBounds) {
+    const [left,top,right,bottom] = layer.thumbnailBounds;
+    const width = right - left, height = bottom - top;
+    const crop = element('span','garment-crop');
+    crop.style.setProperty('--garment-aspect',String(width/height));
+    img.style.cssText = `width:${984/width*100}%;height:${1599/height*100}%;left:${-left/width*100}%;top:${-top/height*100}%;`;
+    img.style.clipPath = layer.clipPath;
+    frame.classList.add('garment-photo-cropped');
+    crop.append(img);
+    frame.append(crop);
+  } else frame.append(img);
+  frame.append(message);
+  return frame;
 }
 function itemCard(item, selectable = false) {
   const card = element('article', 'clothing-card');
@@ -239,18 +254,18 @@ function tryPieces(ids) {
 
 function renderDemoPieces(pieces) {
   const grid = $('#demo-piece-grid');
-  $('#demo-piece-picker').hidden = !pieces.length;
+  $('#demo-piece-picker').hidden = !isDemoMode;
+  $('#demo-builder-empty').hidden = pieces.length > 0;
   grid.replaceChildren(...pieces.map(item => {
     const card = element('button', 'demo-look-card');
     card.type = 'button';
     card.dataset.id = item.id;
     card.setAttribute('aria-pressed', String(selected.has(item.id)));
-    const image = element('img');
-    image.src = FitCheckPhotoStudio.thumbnailFor(item);
-    image.alt = '';
+    const image = itemImage(item);
+    image.setAttribute('aria-hidden','true');
     card.append(image, element('span', '', item.name));
     card.addEventListener('click', () => {
-      selected = new Set(FitCheckTryOn.choose([...selected], item, pieces));
+      selected = new Set(FitCheckTryOn.choose([...selected], item, state.items));
       renderBuilder();
       grid.querySelector(`[data-id="${item.id}"]`)?.focus({ preventScroll: true });
     });
@@ -272,9 +287,9 @@ function renderBuilder() {
   const picked=[...selected].filter(id => available.some(item=>item.id===id));
   let compatible=[];for(const id of picked)compatible=FitCheckTryOn.choose(compatible,available.find(item=>item.id===id),available);
   selected = new Set(compatible);
-  renderDemoPieces(isDemoMode ? available : []);
-  const visible = isDemoMode ? [] : available.filter(item => builderCategory === 'All' || item.category === builderCategory);
-  $('#builder-grid').replaceChildren(...visible.map((item) => itemCard(item, true)));
+  const visible = available.filter(item => builderCategory === 'All' || item.category === builderCategory);
+  renderDemoPieces(isDemoMode ? visible : []);
+  $('#builder-grid').replaceChildren(...(isDemoMode ? [] : visible.map((item) => itemCard(item, true))));
   $('#builder-empty').hidden = visible.length > 0;
   $('#builder-empty').textContent = available.length ? 'No pieces in this category. Choose another category.' : 'Add a piece in My Wardrobe to get started.';
   const items = state.items.filter((item) => selected.has(item.id));
@@ -367,7 +382,7 @@ $('#close-dialog').addEventListener('click', () => $('#item-dialog').close());
 $('#copy-demo-pieces').addEventListener('click', () => {
   if (isDemoMode) return;
   const copies = FitCheckPhotoStudio.missingWardrobeSamples(state.items);
-  if (!copies.length || !commit({...state,items:[...state.items,...copies],starterPiecesAdded:true})) return;
+  if (!copies.length || !commit({...state,items:[...state.items,...copies],starterPiecesAdded:true,weatherPiecesAdded:true})) return;
   activeLooks = [];
   suggestionMessage = '';
   $('#suggestions').replaceChildren();

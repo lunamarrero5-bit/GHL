@@ -187,6 +187,13 @@ select, input { border-radius: 0; background: #faf9f6; border-color: #cfc8bc; fo
 .selected-row > .garment-photo { width: 44px; height: 48px; flex: 0 0 44px; }
 .saved-preview > .garment-photo { height: 110px; }
 .look-piece > .garment-photo { width: 100%; height: 130px; margin: 0; }
+.garment-photo-cropped { container-type: size; }
+.garment-photo .garment-crop {
+  display: block; position: relative; padding: 0; overflow: hidden;
+  width: min(89cqw, calc(89cqh * var(--garment-aspect)));
+  aspect-ratio: var(--garment-aspect);
+}
+.garment-crop > img { position: absolute; max-width: none; padding: 0; object-fit: fill; }
 .photo-unavailable { color: #756c5d; padding: 14px; font-size: 10px; line-height: 1.7; text-align: center; }
 .product-source { display: inline-block; font-size: 8px; color: #776449; line-height: 1.8; margin-top: 8px; text-decoration: underline; text-underline-offset: 3px; }
 .product-source:hover { color: #181818; }
@@ -241,6 +248,7 @@ select, input { border-radius: 0; background: #faf9f6; border-color: #cfc8bc; fo
 .demo-piece-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 28px; }
 .demo-piece-grid .demo-look-card { gap: 4px; padding: 8px; }
 .demo-piece-grid img { height: 76px; background: transparent; }
+.demo-piece-grid .garment-photo { width: 100%; height: 76px; padding: 0; }
 .studio-garment-layer[src="assets/studio/photos/balanced-rain-jacket.png"] { filter: grayscale(1) brightness(.48) contrast(1.12); }
 img:is([src="assets/demo/lavender-training-jacket.png"], [src="assets/studio/photos/balanced-lavender-training-jacket.png"]) {
   filter: grayscale(1) brightness(1.25);

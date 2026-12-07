@@ -51,6 +51,8 @@
     return category ? {name:title(label).slice(0,60).trimEnd(),category,color} : {};
   }
   const categories = ['Tops', 'Bottoms', 'Layers', 'Shoes', 'Dresses'];
+  const conditions = ['cold','mild','hot'];
+  const fitsTemperature = (item, weather) => !item.temperatureBands || item.temperatureBands.includes(weather === 'rain' ? 'mild' : weather);
   const occasions = Object.freeze(['Casual', 'Work', 'Going out', 'Formal', 'Workout']);
   const matchesOccasion = (item, occasion) => item.occasion === occasion ||
     (occasion !== 'Formal' && occasion !== 'Workout' && ['Shoes','Layers'].includes(item.category));
@@ -80,6 +82,7 @@
     if (!data.items.every(i => i && textOK(i.id, 100) && textOK(i.name, 60) && textOK(i.color, 30) && categories.includes(i.category) && occasions.includes(i.occasion) && itemImageOK(i) && (i.productUrl === undefined || parseProductLink(i.productUrl)) && (i.origin === undefined || ['owned','unconfirmed','demo','sample'].includes(i.origin)) && (i.availability === undefined || ['unknown','ready','laundry'].includes(i.availability)) && (i.wears === undefined || (Array.isArray(i.wears) && i.wears.length <= 10000 && i.wears.every(d => dateOK(d) && d <= day()) && unique(i.wears))))) throw Error('A clothing item has invalid data.');
     if (!unique(data.items.map(i => i.id))) throw Error('Duplicate clothing IDs in backup.');
     if (data.items.some(i => i.rainReady!==undefined && typeof i.rainReady!=='boolean')) throw Error('A clothing item has invalid rain coverage data.');
+    if (data.items.some(i => i.temperatureBands !== undefined && (!Array.isArray(i.temperatureBands) || !i.temperatureBands.length || !unique(i.temperatureBands) || !i.temperatureBands.every(band=>conditions.includes(band))))) throw Error('A clothing item has invalid temperature data.');
     const ids = new Set(data.items.map(i => i.id));
     if (!data.outfits.every(o => o && textOK(o.id,100) && textOK(o.name,60) && occasions.includes(o.occasion) && Array.isArray(o.itemIds) && o.itemIds.length > 0 && unique(o.itemIds) && o.itemIds.every(id => ids.has(id)))) throw Error('An outfit contains invalid or missing pieces.');
     if (!unique(data.outfits.map(o => o.id))) throw Error('Duplicate outfit IDs in backup.');
@@ -90,13 +93,13 @@
       if (isWardrobeSample(item)) return 'sample';
       return isOwned(item) ? 'owned' : 'unconfirmed';
     }
-    return { items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:origin(i), availability:i.availability || 'unknown', wears:i.wears || [], ...(i.productUrl?{productUrl:parseProductLink(i.productUrl).href}:{}), ...(i.category==='Layers' && i.rainReady!==undefined?{rainReady:i.rainReady}:{}), ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})), ...(data.starterPiecesAdded===true?{starterPiecesAdded:true}:{}) };
+    return { items: data.items.map(i => ({ id:i.id, name:i.name, category:i.category, color:i.color, occasion:i.occasion, image:i.image, origin:origin(i), availability:i.availability || 'unknown', wears:i.wears || [], ...(i.productUrl?{productUrl:parseProductLink(i.productUrl).href}:{}), ...(i.category==='Layers' && i.rainReady!==undefined?{rainReady:i.rainReady}:{}), ...(i.temperatureBands?{temperatureBands:[...i.temperatureBands]}:{}), ...(i.fitting!==undefined?{fitting:fitting.validate(i.fitting,i.image)}:{}) })), outfits: data.outfits.map(o => ({id:o.id,name:o.name,occasion:o.occasion,itemIds:[...o.itemIds]})), plans: (data.plans || []).map(p => ({id:p.id,outfitId:p.outfitId,date:p.date})), ...(data.starterPiecesAdded===true?{starterPiecesAdded:true}:{}), ...(data.weatherPiecesAdded===true?{weatherPiecesAdded:true}:{}) };
   }
   const lastWorn = i => (i.wears || []).slice().sort().at(-1) || '';
   const underused = (i, today = day()) => !lastWorn(i) || (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${lastWorn(i)}T12:00:00Z`)) / 86400000 >= 30;
   function suggest(items, { occasion = 'Casual', weather = 'mild', rain = false, rediscover = true, allowDemo = false } = {}) {
     if (!occasions.includes(occasion)) return { looks: [], message: 'Your catalog does not confirm any formal or black-tie attire. Add suitable pieces before planning this dress code; a work look is not a substitute.' };
-    const pool = items.filter(i => (isOwned(i) || isWardrobeSample(i) || (allowDemo && i.origin==='demo' && demoPhotoOK(i.image))) && i.availability !== 'laundry');
+    const pool = items.filter(i => (isOwned(i) || isWardrobeSample(i) || (allowDemo && i.origin==='demo' && demoPhotoOK(i.image))) && i.availability !== 'laundry' && fitsTemperature(i,weather));
     const score = i => (i.occasion === occasion ? 10 : 0) + (rediscover && underused(i) ? 5 : 0) - (i.wears || []).length * 0.1;
     const by = category => pool.filter(i => i.category === category && matchesOccasion(i,occasion)).sort((a,b) => score(b)-score(a)).slice(0,30);
     const rainy = rain || weather==='rain';
@@ -127,7 +130,7 @@
       ? 'No color-coordinated outfit matches these filters. Try another occasion or add a neutral piece.'
       : result.length === 1 ? 'One complete combination found. Add more pieces to unlock alternatives.' : `${result.length} combinations from your closet. Swap pieces to make them yours.` };
   }
-  const api = { occasions, matchesOccasion, isRainLayer, colorsMatch, validate, suggest, underused, lastWorn, day, dateOK, imageOK, itemImageOK, photoOK, isOwned, isWardrobeSample, demoPhotoOK, parseProductLink, productDetails };
+  const api = { occasions, fitsTemperature, matchesOccasion, isRainLayer, colorsMatch, validate, suggest, underused, lastWorn, day, dateOK, imageOK, itemImageOK, photoOK, isOwned, isWardrobeSample, demoPhotoOK, parseProductLink, productDetails };
   if (typeof module !== 'undefined') module.exports = api;
   root.FitCheck = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

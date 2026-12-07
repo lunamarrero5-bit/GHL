@@ -70,10 +70,12 @@ function renderFittedSuggestion(host,look,pieces) {
     element('p','demo-look-tags',FitCheckPhotoStudio.styleSummary(look.style)),
     element('p','reason',look.style.when)
   );
-  if (look.weather==='cold') details.append(element('p','weather-note','Best indoors or on a brief outing. Add a warm coat for longer time outdoors.'));
-  if (look.rain) details.append(element('p','weather-note',look.weather==='cold'
-    ? 'Rain expected. Bring a warmer raincoat for longer outings in the cold.'
-    : 'Rain expected. Wear the light rain jacket outdoors and check your footwear.'));
+  const insulatedTrench = pieces.some(item => FitCheckPhotoStudio.fittedSourceId(item)===FitCheckDemo.weatherIds.coat);
+  if (look.weather==='cold' && !insulatedTrench) details.append(element('p','weather-note','Best indoors or on a brief outing. Add a warm coat for longer time outdoors.'));
+  if (look.rain) details.append(element('p','weather-note',insulatedTrench
+    ? 'Rain expected. The insulated trench and Chelsea boots are for the wet part of the trip.'
+    : look.weather==='cold' ? 'Rain expected. Bring a warmer raincoat for longer outings in the cold.'
+      : 'Rain expected. Wear the light rain jacket outdoors and check your footwear.'));
   if (look.occasion==='Formal') details.append(element('p','field-hint','Check the invitation for the dress code. This look suits cocktail or semi-formal events.'));
 
   const preview = element('div','look-preview');
@@ -129,7 +131,7 @@ function renderSuggestions() {
   pieces.forEach(piece=>{
     const label=element('label','',`Swap ${piece.category.toLowerCase()}`); const select=element('select'); select.setAttribute('aria-label',`Swap ${piece.name}`);
     const otherPieces = pieces.filter(item=>item.id!==piece.id);
-    state.items.filter(i=>i.category===piece.category && canUseItem(i) && i.availability!=='laundry' &&
+    state.items.filter(i=>i.category===piece.category && canUseItem(i) && i.availability!=='laundry' && FitCheck.fitsTemperature(i,look.weather) &&
       (look.rain && i.category==='Layers' ? FitCheck.isRainLayer(i) : FitCheck.matchesOccasion(i,look.occasion)) &&
       FitCheck.colorsMatch([...otherPieces,i])).forEach(i=>{const opt=element('option','',i.name);opt.value=i.id;select.append(opt);});
     select.value=piece.id; select.addEventListener('change',()=>{look.itemIds=look.itemIds.map(id=>id===piece.id?select.value:id);renderSuggestions();}); label.append(select);swaps.append(label);

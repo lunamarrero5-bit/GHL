@@ -57,8 +57,8 @@ test('separate rain checkbox preserves a cold layer requirement and clears stale
   h.$('#style-weather').value = 'cold'; h.$('#style-temp').value = '45';
   h.$('#style-rain').checked = true; h.submit();
   assert.equal(h.calls[0].rain, true);
-  assert.ok(h.context.activeLooks.every(look => look.rain && look.weather === 'cold' && look.itemIds.includes('demo-rain-jacket')));
-  assert.ok(h.context.activeLooks[0].itemIds.includes('demo-rain-jacket'));
+  assert.ok(h.context.activeLooks.every(look => look.rain && look.weather === 'cold' && look.style.rainLayer));
+  assert.ok(h.context.activeLooks[0].itemIds.includes(demo.weatherIds.coat));
   h.$('#style-rain').checked = false; h.$('#style-rain').events.change();
   assert.equal(h.context.activeLooks.length, 0);
   h.submit();

@@ -38,7 +38,10 @@ function renderAvatarPieces(target,items,namespace,overrides={},useStyledPhoto=t
   const geometry={presetId:preset.id,anchors:preset.anchors};
   const hasFittedPiece = id => pieces.some(item => FitCheckPhotoStudio.fittedSourceId(item)===id &&
     usesDemoLayer(item) && !overrides[item.id] && FitCheckPhotoStudio.fittedLayer(preset.id,item));
-  const outfit = {underBlazer:['demo-blazer','demo-rain-jacket',FitCheckDemo.workoutIds.jacket].some(hasFittedPiece),withTrousers:['demo-pants',FitCheckDemo.denimIds.harper,FitCheckDemo.denimIds.lexi].some(hasFittedPiece)};
+  const outfit = {
+    underBlazer:['demo-blazer','demo-rain-jacket',FitCheckDemo.workoutIds.jacket,FitCheckDemo.weatherIds.coat].some(hasFittedPiece),
+    withTrousers:['demo-pants',FitCheckDemo.denimIds.harper,FitCheckDemo.denimIds.lexi,FitCheckDemo.weatherIds.trousers].some(hasFittedPiece)
+  };
   let coversArms = false;
   let legMaskEnd;
   function updateBodyMask() {

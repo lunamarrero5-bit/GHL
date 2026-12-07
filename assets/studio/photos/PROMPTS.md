@@ -94,3 +94,12 @@ Use case identity-preserve. Make a full-length fitted try-on asset. Reference 1 
 Generated with the built-in image tool using the fitted rain jacket image as the garment reference.
 
 Create a square, photorealistic ecommerce product-only image of the hooded rain jacket shown in the reference, in true matte black. Ghost mannequin garment standing by itself against warm white, with the hood up in its natural shape to show it, a central black zipper, two discreet diagonal zip pockets and subtle shaped seam lines. Match the fitted waist, hip-length hem, and narrow full-length sleeves. Show the front straight on; keep the silhouette and both cuffs completely inside the frame with clean surrounding space. The reference person's head, neck, torso, hands, legs, feet and all other clothes must be absent. No model, skin, hanger, text, or branding. Clean studio lighting with enough contrast to show black fabric detail.
+
+## Weather and occasion edit
+
+Four built-in image generation edits used the corresponding standing-model photo as each edit target. The app traces each garment on the shared 984 × 1599 frame.
+
+- `balanced-insulated-trench.png` — Edit the rain jacket photo. Change only the lightweight jacket to an open espresso insulated rain trench with matte shell fabric, hood down, flap pockets, full sleeves and an upper-to-mid-thigh hem. Preserve the transparent canvas, pose, face, wrists, hands, feet and camera alignment.
+- `balanced-chelsea-rain-boots.png` — Edit the ankle boot photo. Change only the boots to matte black waterproof Chelsea boots with elastic side panels, rounded toes and grooved rubber soles. Match the original boot height, outer width and foot positions.
+- `balanced-lightweight-trousers.png` — Edit the red tee and trousers photo. Replace only the black pants with olive-taupe lightweight technical trousers with a crisp crease, fluid drape and a slight taper. Preserve the waistband and both hems, plus skin, pose and framing.
+- `balanced-navy-cocktail-midi.png` — Edit the black satin midi photo. Replace only the black dress with a matte midnight-navy sleeveless cocktail midi with a square neckline, broader straps and diagonal draping at the waist. Preserve the hem, shoulders, pose and model framing.

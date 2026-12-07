@@ -135,16 +135,16 @@ test('demo suggestions match outfit-level occasion, temperature, and sheltered r
   const suggest = (occasion,weather,rain=false) => P.suggest(items(),{occasion,weather,rain}).looks.map(look=>look.key);
   assert.deepEqual(suggest('Casual','mild'),['casual','casual-layer','darden-crewneck-denim','harper-kayla','soriya-eyelet','rain-workout']);
   assert.deepEqual(suggest('Work','mild'),['casual-layer','harper-kayla']);
-  assert.deepEqual(suggest('Going out','hot'),['dress','soriya-skirt','satin-heels']);
-  assert.deepEqual(suggest('Going out','cold'),['dress-layer','satin-blazer-heels']);
+  assert.deepEqual(suggest('Going out','hot'),['dress','navy-midi-heels','soriya-skirt','satin-heels']);
+  assert.deepEqual(suggest('Going out','cold'),['dress-layer','navy-midi-blazer','satin-blazer-heels']);
   assert.deepEqual(suggest('Work','cold'),['casual-layer','oatmeal-knit-boots','lexi-kayla-layer']);
   assert.ok(suggest('Going out','mild').includes('lexi-kayla'));
   assert.ok(!suggest('Going out','hot').includes('lexi-kayla'));
-  assert.deepEqual(suggest('Casual','cold',true),['rain-workout','casual-layer','oatmeal-knit-boots','lexi-kayla-layer']);
+  assert.deepEqual(suggest('Casual','cold',true),['espresso-rain-trench','rain-workout','casual-layer','oatmeal-knit-boots','lexi-kayla-layer']);
   assert.deepEqual(suggest('Workout','hot'),['forest-workout','berry-studio-set','indoor-workout']);
   assert.deepEqual(suggest('Workout','mild',true),['rain-workout','berry-studio-set']);
-  assert.deepEqual(suggest('Going out','mild',true),['satin-heels']);
-  assert.deepEqual(suggest('Formal','mild'),['satin-heels']);
+  assert.deepEqual(suggest('Going out','mild',true),['navy-midi-rain-trench','satin-heels']);
+  assert.deepEqual(suggest('Formal','mild'),['navy-midi-blazer','navy-midi-heels','satin-heels']);
   const rainLook = P.suggest(items(),{occasion:'Workout',weather:'mild',rain:true}).looks[0];
   assert.ok(rainLook.itemIds.includes('demo-rain-jacket'));
   assert.ok(rainLook.itemIds.includes('demo-workout-leggings'));
@@ -162,8 +162,8 @@ test('demo and personal wardrobes provide the same fitted looks across condition
     const personal = P.suggest(samples,{occasion,weather,rain,useSamples:true}).looks;
     assert.deepEqual(personal,looks.map(look=>({...look,itemIds:look.itemIds.map(id=>`sample-${id}`)})),scenario);
     for (const look of looks) {
-      assert.ok(!rain || (look.style.rainLayer && look.itemIds.includes('demo-rain-jacket')),scenario);
       const pieces = look.itemIds.map(id=>wardrobe.find(item=>item.id===id));
+      assert.ok(!rain || (look.style.rainLayer && pieces.some(F.isRainLayer)),scenario);
       assert.ok(pieces.every(item=>P.fittedLayer('balanced',item)),scenario);
       assert.ok(F.colorsMatch(pieces),`${scenario} / ${look.name}`);
       assert.ok(pieces.some(item=>item.category==='Shoes'),scenario);

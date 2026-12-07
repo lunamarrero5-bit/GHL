@@ -55,7 +55,7 @@ test('system: S1–S4 work through the real browser form, including both conflic
   assert.equal(await cards.count(),1);
   assert.equal(await page.locator('#temperature-error').textContent(),'');
   assert.equal(await page.locator('#temperature-conflict').isVisible(),false);
-  assert.match(await page.locator('#suggestions .look-preview').textContent(),/Black hooded rain jacket/);
+  assert.match(await page.locator('#suggestions .look-preview').textContent(),/Espresso insulated rain trench/);
   assert.match(await page.locator('#suggestions').textContent(),/Rain expected/);
   await snapshot('S4-rain');t.diagnostic('S4 PASS: Cold plus rain and blank temperature include a layer and rain reminder.');
   assert.deepEqual(errors,[]);

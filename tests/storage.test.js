@@ -30,6 +30,17 @@ test('older personal wardrobes gain missing starter pieces and respect removals 
   const reloaded = harness(h.stored);
   assert.deepEqual(JSON.parse(JSON.stringify(reloaded.run('FitCheckPhotoStudio.missingWardrobeSamples(state.items).map(item=>item.id)'))),[sample.id]);
 });
+test('the weather update adds its four new pieces to existing personal wardrobes',()=>{
+  const studio=require('../photo-studio.js');
+  const weatherIds=Object.values(require('../demo.js').weatherIds);
+  const newIds=weatherIds.map(id=>`sample-${id}`);
+  const oldPieces=studio.missingWardrobeSamples([]).filter(item=>!newIds.includes(item.id)).slice(1);
+  const h=harness(JSON.stringify({items:oldPieces,outfits:[],starterPiecesAdded:true}));
+  const migrated=JSON.parse(JSON.stringify(h.run('state')));
+  assert.deepEqual(migrated.items.map(item=>item.id),[...oldPieces.map(item=>item.id),...newIds]);
+  assert.equal(migrated.weatherPiecesAdded,true);
+  assert.equal(h.writes,0);
+});
 test('earlier illustrated examples are quarantined without breaking saved IDs or history',()=>{
   const old={items:[{id:'tee',name:'Everyday cotton tee',category:'Tops',color:'Red',occasion:'Casual',image:'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E',wears:[F.day()],availability:'ready'}],outfits:[{id:'look',name:'Monday',occasion:'Casual',itemIds:['tee']}],plans:[{id:'plan',date:F.day(),outfitId:'look'}]};
   const h=harness(JSON.stringify(old));const loaded=JSON.parse(JSON.stringify(h.run('state')));
@@ -45,14 +56,14 @@ test('uploaded user photographs are preserved during starter migration',()=>{
 
 test('demo examples are explicitly separate from uploaded ownership',()=>{
   const h=harness(null,false,'demo');
-  assert.equal(h.run('state.items.length'),26);
+  assert.equal(h.run('state.items.length'),30);
   assert.equal(h.run('state.items.every(item=>item.origin==="demo" && !FitCheck.isOwned(item))'),true);
   assert.equal(h.run('selected.size'),0,'The demo builder starts with no pieces selected');
 });
 
 test('older demo wardrobes gain the fitted REVOLVE pieces without writing to storage',()=>{
   const demo = require('../demo.js');
-  const addedIds = [demo.dardenCrewneckId,...Object.values(demo.knitwearIds),...Object.values(demo.workoutIds)];
+  const addedIds = [demo.dardenCrewneckId,...Object.values(demo.weatherIds),...Object.values(demo.knitwearIds),...Object.values(demo.workoutIds)];
   const old = JSON.stringify({items:demo.wardrobe().filter(item=>!demo.sources[item.id] && !addedIds.includes(item.id)),outfits:[]});
   const h = harness(old,false,'demo');
   assert.equal(h.run('state.items.filter(item=>item.id === FitCheckDemo.capriceHeelId).length'),1);
@@ -63,7 +74,8 @@ test('older demo wardrobes gain the fitted REVOLVE pieces without writing to sto
   assert.ok(h.run('Object.values(FitCheckDemo.knitwearIds).every(id => state.items.some(item=>item.id===id))'));
   assert.ok(h.run('Object.values(FitCheckDemo.workoutIds).every(id => state.items.some(item=>item.id===id))'));
   assert.ok(h.run('state.items.some(item=>item.id===FitCheckDemo.dardenCrewneckId)'));
-  assert.equal(h.run('state.items.length'),22);
+  assert.ok(h.run('Object.values(FitCheckDemo.weatherIds).every(id=>state.items.some(item=>item.id===id))'));
+  assert.equal(h.run('state.items.length'),26);
   assert.equal(h.writes,0);
 });
 

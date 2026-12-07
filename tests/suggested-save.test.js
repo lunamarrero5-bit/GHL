@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const F = require('../core.js');
 const demo = require('../demo.js');
+const photoStudio = require('../photo-studio.js');
+const builderSource = fs.readFileSync(require.resolve('../script.js'), 'utf8');
+const demoHelpers = builderSource.slice(builderSource.indexOf('function demoPhotoFor'), builderSource.indexOf('const categories'));
 const source = fs.readFileSync(require.resolve('../experience.js'), 'utf8');
 const start = source.indexOf("$('#suggested-save-form').addEventListener");
 const end = source.indexOf("$('#undo-change').addEventListener", start);
@@ -29,12 +32,33 @@ function harness({ failWrite = false } = {}) {
     $: node, state, STORAGE_KEY: 'fitcheck-demo-v1',
     suggestedSaveDraft: { storageKey: 'fitcheck-demo-v1', occasion: 'Going out', itemIds: ['demo-dress', 'demo-shoes'] },
     canUseItem: item => F.isOwned(item) || (item?.origin === 'demo' && F.demoPhotoOK(item.image)),
+    isDemoMode: true, FitCheckPhotoStudio: photoStudio,
     makeId: () => 'saved-look', notify: () => {},
     commit(next) { if (failWrite) return false; context.state = F.validate(next); writes++; return true; }
   });
-  vm.runInContext(source.slice(start, end), context);
+  vm.runInContext(demoHelpers + source.slice(start, end), context);
   return { node, context, get writes() { return writes; }, submit(name) { node('#suggested-outfit-name').value = name; node('#suggested-save-form').events.submit({ preventDefault() {} }); } };
 }
+
+test('a complete fitted demo suggestion can be saved without a matching full outfit photo', () => {
+  const h = harness();
+  const ids = [demo.soriyaTopId,demo.paisleighSkirtId,demo.capriceHeelId];
+  h.context.suggestedSaveDraft.itemIds = ids;
+  h.submit('Chocolate and Cream');
+  assert.equal(h.writes, 1);
+  assert.deepEqual(h.context.state.outfits[0].itemIds, ids);
+});
+
+test('incomplete and unfitted demo suggestions cannot be saved', () => {
+  const h = harness();
+  h.context.suggestedSaveDraft.itemIds = [demo.soriyaTopId,demo.paisleighSkirtId];
+  h.submit('Missing shoes');
+  assert.equal(h.writes, 0);
+  h.context.suggestedSaveDraft.itemIds = ['demo-dress','demo-revolve-veja-wz316'];
+  h.submit('Unfitted shoes');
+  assert.equal(h.writes, 0);
+  assert.match(h.node('#suggested-save-error').textContent, /find a fresh outfit suggestion/);
+});
 
 test('direct save trims the title, retains suggested pieces and does not log wear', () => {
   const h = harness(); h.submit('  Dinner demo - direct save  ');

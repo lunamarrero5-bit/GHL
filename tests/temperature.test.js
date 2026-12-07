@@ -5,6 +5,9 @@ const vm = require('node:vm');
 const Temperature = require('../temperature.js');
 const F = require('../core.js');
 const demo = require('../demo.js');
+const photoStudio = require('../photo-studio.js');
+const builderSource = fs.readFileSync(require.resolve('../script.js'), 'utf8');
+const demoHelpers = builderSource.slice(builderSource.indexOf('function demoPhotoFor'), builderSource.indexOf('const categories'));
 const source = fs.readFileSync(require.resolve('../experience.js'), 'utf8');
 const start = source.indexOf('const temperatureInput =');
 const end = source.indexOf("$('#closet-search').addEventListener", start);
@@ -14,7 +17,7 @@ function harness() {
   const nodes = new Map();
   const $ = selector => {
     if (!nodes.has(selector)) nodes.set(selector, {
-      value:'', textContent:'', hidden:true, checked:true, validity:{badInput:false}, attributes:{}, events:{},
+      value:'', textContent:'', hidden:true, checked:selector !== '#style-rain', validity:{badInput:false}, attributes:{}, events:{},
       addEventListener(type, fn) {
         const previous = this.events[type];
         this.events[type] = (...args) => { previous?.(...args); fn(...args); };
@@ -29,12 +32,13 @@ function harness() {
   const state = F.validate({items:demo.wardrobe(), outfits:[]});
   const context = vm.createContext({
     $, FitCheckTemperature:Temperature,
-    FitCheck:{suggest(items, options) { calls.push(options); return F.suggest(items, options); }},
-    state, canUseItem:() => true, isDemoMode:true,
+    FitCheck:F,
+    state, canUseItem:item => !!item, isDemoMode:true,
+    FitCheckPhotoStudio:{...photoStudio, suggest(items,options,underused) { calls.push(options); return photoStudio.suggest(items,options,underused); }},
     activeLooks:[], lookIndex:0, suggestionMessage:'', renderSuggestions() {}
   });
   $('#style-occasion').value = 'Casual'; $('#style-weather').value = 'mild'; $('#temp-unit').value = 'F';
-  vm.runInContext(source.slice(start, end), context);
+  vm.runInContext(demoHelpers + source.slice(start, end), context);
   return {$, context, calls,
     submit() { $('#style-form').events.submit({preventDefault(){}}); },
     unit(unit) { $('#temp-unit').value = unit; $('#temp-unit').events.change(); }
@@ -47,6 +51,19 @@ test('S1: 68°F and Mild generates everyday ideas without feedback', () => {
   assert.equal(h.$('#temperature-error').textContent, '');
   assert.equal(h.$('#temperature-conflict').hidden, true);
   assert.equal(h.calls[0].weather, 'mild');
+});
+test('separate rain checkbox preserves a cold layer requirement and clears stale ideas', () => {
+  const h = harness();
+  h.$('#style-weather').value = 'cold'; h.$('#style-temp').value = '45';
+  h.$('#style-rain').checked = true; h.submit();
+  assert.equal(h.calls[0].rain, true);
+  assert.ok(h.context.activeLooks.every(look => look.rain && look.weather === 'cold' && look.itemIds.includes('demo-rain-jacket')));
+  assert.ok(h.context.activeLooks[0].itemIds.includes('demo-rain-jacket'));
+  h.$('#style-rain').checked = false; h.$('#style-rain').events.change();
+  assert.equal(h.context.activeLooks.length, 0);
+  h.submit();
+  assert.equal(h.calls[1].rain, false);
+  assert.ok(h.context.activeLooks.every(look => !look.rain));
 });
 test('S2: 500°F shows an inline error and clears previous ideas', () => {
   const h = harness(); h.$('#style-temp').value = '68'; h.submit();
@@ -163,10 +180,10 @@ test('blank temperatures stay blank and exact range boundaries stay valid across
     }
   }
 });
-test('Rain intentionally provides a footwear reminder without requiring a warm layer', () => {
+test('Rain includes a rain jacket without forcing a temperature band', () => {
   const h = harness(); h.unit('C'); h.$('#style-temp').value = '0'; h.$('#style-weather').value = 'rain'; h.submit();
   assert.equal(h.$('#temperature-conflict').hidden, true);
   assert.equal(h.$('#temperature-error').textContent, '');
   assert.ok(h.context.activeLooks.length > 0);
-  assert.ok(h.context.activeLooks.every(look => !look.itemIds.includes('demo-blazer')));
+  assert.ok(h.context.activeLooks.every(look => look.itemIds.includes('demo-rain-jacket')));
 });

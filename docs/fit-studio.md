@@ -1,6 +1,14 @@
 # Photographic Fit Studio
 
-## Latest visual update
+## Standard standing model
+
+FitCheck uses the Balanced photograph as its standard standing model. The Dressing Room can suggest the four photographed demo looks and additional fitted combinations, all of which open on the model in Build a Look. Personal outfits and the garment editor use the standard base image and fixed anchors in `human-model.js`.
+
+The previous model setup and measurement controls have been removed. Any legacy model profile in browser storage is ignored by the website.
+
+The sections below record earlier versions of the Fit Studio.
+
+## Earlier photographic update
 
 The retailer reference supersedes the earlier chin-cropped illustration direction. The active presets now use complete generated photographic sample models, including integrated face and hair. There is no separate head/hair overlay, body strip deformation, or measurement line across the body. The landing-page arch and Personalize workflow remain intact. Build a Look places the model on the left and category-filtered clothing cards on the right; the mobile layout stacks the model above the clothes.
 

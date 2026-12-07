@@ -2,31 +2,96 @@
 const Fitting=FitCheckTryOn;
 let fittingItemId=null, fittingDraft=null, selectedOutlinePoint=0, addingOutlinePoint=false, draggingOutlinePoint=null;
 
-function renderDressedAvatar(target,profile,ids,namespace,overrides={},useStyledPhoto=true) {
+function renderDressedAvatar(target,ids,namespace,overrides={},useStyledPhoto=true) {
+  const items=ids.map(id=>state.items.find(item=>item.id===id)).filter(canUseItem);
+  renderAvatarPieces(target,items,namespace,overrides,useStyledPhoto);
+}
+
+function renderAvatarPieces(target,items,namespace,overrides={},useStyledPhoto=true) {
   const stage=element('div','model-canvas');
-  const preset=FitCheckHuman.presetFor(profile), geometry=FitCheckAvatar.geometry(profile);
-  const pieces=Fitting.layers(ids.map(id=>state.items.find(item=>item.id===id)).filter(canUseItem));
-  const styled=useStyledPhoto?FitCheckPhotoStudio.lookup(profile,pieces,{allowDemo:isDemoMode,overrides}):null;
+  const preset=FitCheckHuman.presetFor();
+  const selectedItems=Fitting.layers(items);
+  const usesDemoLayer = item => isDemoMode || FitCheck.isWardrobeSample(item) ||
+    (namespace==='suggestion' && item===FitCheckPhotoStudio.standardRainJacket);
+  const pieces=selectedItems.filter(item=>hasItemPhoto(item) || usesDemoLayer(item) || FitCheckPhotoStudio.fittedProductLayer(preset.id,item));
+  const missingPhotos=selectedItems.length-pieces.length;
+  const styled=useStyledPhoto?FitCheckPhotoStudio.lookup({},pieces,{allowDemo:isDemoMode,overrides}):null;
   if(styled) {
     stage.dataset.mode='styled-demo';
     const photo=element('img','studio-base studio-styled-photo');photo.alt=`Generated styled demo photograph wearing ${pieces.map(item=>item.name).join(', ')}`;
-    photo.addEventListener('error',()=>{if(target.firstChild===stage)renderDressedAvatar(target,profile,ids,namespace,overrides,false);},{once:true});
+    photo.addEventListener('error',()=>{if(target.firstChild===stage)renderAvatarPieces(target,items,namespace,overrides,false);},{once:true});
     photo.src=styled.src;stage.append(photo);target.replaceChildren(stage);
-    if(namespace==='builder')$('#tryon-status').textContent='Styled demo photograph · pre-rendered sample garments, not a fit prediction or a photo of you.';
-    return;
+    if(namespace==='builder')$('#tryon-status').textContent=styled.name;
+    return missingPhotos;
   }
-  stage.dataset.mode='placement';
-  const body=element('img','studio-base');body.src=preset.image;body.alt=`${preset.label} photographic sample model with integrated face and hair`;
+  const showLayers = pieces.length > 0 && (!isDemoMode || ['builder','saved','suggestion','planner'].includes(namespace));
+  stage.dataset.mode = showLayers ? 'placement' : 'base';
+  const body=element('img','studio-base');body.src=preset.image;body.alt='Standard standing model';
   stage.append(body);
+  if (!showLayers) {
+    target.replaceChildren(stage);
+    if (namespace === 'builder') $('#tryon-status').textContent = missingPhotos
+      ? 'Add a photo to see your selection on the model.'
+      : pieces.length ? 'Outfit photo unavailable.' : 'Choose a piece to dress the model.';
+    return missingPhotos;
+  }
+  const geometry={presetId:preset.id,anchors:preset.anchors};
+  const hasFittedPiece = id => pieces.some(item => FitCheckPhotoStudio.fittedSourceId(item)===id &&
+    usesDemoLayer(item) && !overrides[item.id] && FitCheckPhotoStudio.fittedLayer(preset.id,item));
+  const outfit = {underBlazer:['demo-blazer','demo-rain-jacket',FitCheckDemo.workoutIds.jacket].some(hasFittedPiece),withTrousers:['demo-pants',FitCheckDemo.denimIds.harper,FitCheckDemo.denimIds.lexi].some(hasFittedPiece)};
+  let coversArms = false;
+  let legMaskEnd;
+  function updateBodyMask() {
+    const masks = [];
+    // The closed training jacket covers the base from the shoulders to the cuffs.
+    if (coversArms) masks.push('linear-gradient(#000 16.7%, transparent 16.7% 49.45%, #000 49.45%)');
+    if (legMaskEnd) {
+      masks.push(`linear-gradient(#000 51.8%, transparent 51.8% ${legMaskEnd}, #000 ${legMaskEnd})`);
+      // Restore the hands along the sides of the lower-body mask.
+      masks.push('linear-gradient(90deg, #000 30%, transparent 30% 70%, #000 70%)');
+    }
+    body.style.maskImage = masks.join(', ');
+    body.style.maskComposite = coversArms && legMaskEnd ? 'intersect, add' : 'add';
+  }
   for(const item of pieces) {
     const image=element('img','studio-garment-layer');image.dataset.garmentId=item.id;image.alt=`Your model wearing ${item.name}`;image.hidden=true;
-    stage.append(image);
-    FitCheckStudioLayers.png(item,geometry,overrides[item.id]).then(url=>{image.src=url;image.hidden=false;}).catch(()=>{
-      const note=element('span','studio-load-error',`${item.name}: cutout unavailable. Replace its photo in My wardrobe.`);stage.append(note);
-    });
+    const override = overrides[item.id];
+    const fitted = override ? null : usesDemoLayer(item)
+      ? FitCheckPhotoStudio.fittedLayer(preset.id,item,outfit)
+      : FitCheckPhotoStudio.fittedProductLayer(preset.id,item,outfit);
+    if (fitted?.behindClothes) body.after(image);
+    else stage.append(image);
+    const loadCutout = () => {
+      image.style.clipPath = '';
+      image.style.transform = '';
+      return FitCheckStudioLayers.png(item,geometry,override).then(url=>{image.src=url;image.hidden=false;}).catch(()=>{
+        const note=element('span','studio-load-error',`${item.name}: cutout unavailable. Replace its photo in My wardrobe.`);stage.append(note);
+      });
+    };
+    if (fitted) {
+      image.style.clipPath = fitted.clipPath;
+      if (fitted.transform) image.style.transform = fitted.transform;
+      image.addEventListener('load',()=>{
+        if (fitted.baseClipPath) body.style.clipPath = fitted.baseClipPath;
+        if (fitted.coversArms || fitted.legMaskEnd) {
+          coversArms ||= !!fitted.coversArms;
+          legMaskEnd = fitted.legMaskEnd || legMaskEnd;
+          updateBodyMask();
+        }
+        image.hidden=false;
+      },{once:true});
+      image.addEventListener('error',()=>{
+        if (hasItemPhoto(item)) loadCutout();
+        else if (namespace==='builder') $('#tryon-status').textContent = 'The linked preview could not load. Add a photo to try on this piece.';
+      },{once:true});
+      image.src = fitted.src;
+    } else loadCutout();
   }
   target.replaceChildren(stage);
-  if(namespace==='builder')$('#tryon-status').textContent=pieces.length?`2D placement preview · ${pieces.length} pieces. Adjust photo to refine alignment; fabric is not simulated.`:'Photographic sample model · choose pieces to build a look.';
+  if (namespace === 'builder' && !isDemoMode) $('#tryon-status').textContent =
+    missingPhotos ? 'Add photos for the remaining pieces to see the full look on the model.'
+      : `2D placement preview · ${pieces.length} pieces. Adjust photo to refine alignment; fabric is not simulated.`;
+  return missingPhotos;
 }
 
 function editorItem() { return state.items.find(item=>item.id===fittingItemId); }
@@ -34,7 +99,7 @@ function editorError(message='') { $('#garment-error').textContent=message; }
 function editorPreview() {
   const item=editorItem();if(!item)return;
   let ids=[...selected];if(!ids.includes(item.id))ids=Fitting.choose(ids,item,state.items);
-  try { renderDressedAvatar($('#garment-preview'),avatarProfile||FitCheckAvatar.example,ids,'garment-editor',{[item.id]:fittingDraft}); }
+  try { renderDressedAvatar($('#garment-preview'),ids,'garment-editor',{[item.id]:fittingDraft}); }
   catch(error){editorError(error.message);}
 }
 function renderOutline() {
@@ -82,7 +147,7 @@ function fillPlacementControls() {
   }
 }
 function openGarmentEditor(item) {
-  if(!canUseItem(item))return notify('Upload a photo of your own garment first.');
+  if(!canUseItem(item)||!hasItemPhoto(item)||FitCheck.isWardrobeSample(item))return notify('Upload a photo to adjust its placement.');
   fittingItemId=item.id;fittingDraft=Fitting.validate(item.fitting||Fitting.defaults(item),item.image);
   selectedOutlinePoint=0;addingOutlinePoint=false;draggingOutlinePoint=null;
   $('#garment-title').textContent=`Style ${item.name}`;editorError();

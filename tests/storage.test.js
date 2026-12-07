@@ -32,7 +32,43 @@ test('uploaded user photographs are preserved during starter migration',()=>{
 
 test('demo examples are explicitly separate from uploaded ownership',()=>{
   const h=harness(null,false,'demo');
-  assert.equal(h.run('state.items.length'),14);
+  assert.equal(h.run('state.items.length'),25);
   assert.equal(h.run('state.items.every(item=>item.origin==="demo" && !FitCheck.isOwned(item))'),true);
-  assert.equal(h.run('selected.size'),3);
+  assert.equal(h.run('selected.size'),0,'The demo builder starts with no pieces selected');
+});
+
+test('older demo wardrobes gain the fitted REVOLVE pieces without writing to storage',()=>{
+  const demo = require('../demo.js');
+  const addedIds = [...Object.values(demo.knitwearIds),...Object.values(demo.workoutIds)];
+  const old = JSON.stringify({items:demo.wardrobe().filter(item=>!demo.sources[item.id] && !addedIds.includes(item.id)),outfits:[]});
+  const h = harness(old,false,'demo');
+  assert.equal(h.run('state.items.filter(item=>item.id === FitCheckDemo.capriceHeelId).length'),1);
+  assert.equal(h.run('state.items.filter(item=>item.id === FitCheckDemo.paisleighSkirtId).length'),1);
+  assert.equal(h.run('state.items.filter(item=>item.id === FitCheckDemo.soriyaTopId).length'),1);
+  assert.equal(h.run('state.items.filter(item=>item.id === FitCheckDemo.soriyaShortsId).length'),1);
+  assert.ok(h.run('Object.values(FitCheckDemo.denimIds).every(id => state.items.some(item=>item.id===id))'));
+  assert.ok(h.run('Object.values(FitCheckDemo.knitwearIds).every(id => state.items.some(item=>item.id===id))'));
+  assert.ok(h.run('Object.values(FitCheckDemo.workoutIds).every(id => state.items.some(item=>item.id===id))'));
+  assert.equal(h.run('state.items.length'),21);
+  assert.equal(h.writes,0);
+});
+
+test('a saved slate-blue demo jacket loads as black with its history intact',()=>{
+  const jacket = require('../demo.js').wardrobe().find(item=>item.id==='demo-rain-jacket');
+  const old = {...jacket,name:'Slate-blue hooded rain jacket',color:'Slate Blue',wears:[F.day()]};
+  const h = harness(JSON.stringify({items:[old],outfits:[]}),false,'demo');
+  const current = h.run('state.items.find(item=>item.id==="demo-rain-jacket")');
+  assert.equal(current.name,'Black hooded rain jacket');
+  assert.equal(current.color,'Black');
+  assert.equal(current.wears[0],old.wears[0]);
+  assert.equal(h.writes,0);
+});
+
+test('a Workout outfit and garment load from browser storage',()=>{
+  const item={id:'tank',name:'Gym tank',category:'Tops',color:'Green',occasion:'Workout',image:'data:image/jpeg;base64,aGVsbG8='};
+  const saved={items:[item],outfits:[{id:'gym',name:'Gym',occasion:'Workout',itemIds:['tank']}]};
+  const h=harness(JSON.stringify(saved));
+  assert.equal(h.run('recoveryMode'),false);
+  assert.equal(h.run('state.items[0].occasion'),'Workout');
+  assert.equal(h.run('state.outfits[0].occasion'),'Workout');
 });
